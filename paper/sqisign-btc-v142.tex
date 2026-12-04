@@ -1517,7 +1517,7 @@ python3 success_rule.py                              # Def. (*@\ref{def:sqicost}
 python3 vprof_whatif.py    python3 econ.py           # App. (*@\ref{app:extra}@*); Secs. (*@\ref{sec:budget}@*), (*@\ref{sec:pricing}@*)
 python3 -m venv .venv && .venv/bin/pip install pulp==2.9.0 highspy
 .venv/bin/python fee_market_sim.py                   # App. (*@\ref{app:feemarket}@*) (synthetic)
-python3 check_numbers.py ../sqisign-btc-v142.tex      # every number above vs raw outputs
+python3 check_numbers.py ../paper/sqisign-btc-v142.tex  # every number above vs raw outputs
 cd ../batch-kit-v3 && FUZZ=125000 sh run_all.sh ../the-sqisign  # Sec. (*@\ref{sec:batch}@*) (needs AVX-512 IFMA)
 python3 ../hdkit/apply_hd.py ../the-sqisign          # key derivation: appends 92 lines
 cd ../hdkit && S=../the-sqisign sh build_hd.sh && ./hdtest hd 300 && python3 hd_wallet_demo.py 10
