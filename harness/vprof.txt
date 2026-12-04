@@ -1,0 +1,24 @@
+Verify profile (verify-profile.patch), n=300 valid verifications, TSC 3094.1 MHz (calibrated), times in us
+  1 matrix range/normalization   median      0.47  IQR [     0.28,      0.73]   share median   0.0%  IQR [  0.0,   0.0]
+  2 pk + E_aux curve checks      median      0.25  IQR [     0.23,      0.31]   share median   0.0%  IQR [  0.0,   0.0]
+  3 challenge isogeny            median   1094.63  IQR [  1040.36,   1312.17]   share median  17.2%  IQR [ 16.5,  18.2]
+  4 canonical bases + matrix     median    976.78  IQR [   818.41,   1065.90]   share median  14.0%  IQR [ 13.1,  15.6]
+  5 2D isogeny chain             median   4421.69  IQR [  4138.86,   4896.44]   share median  68.1%  IQR [ 66.4,  69.5]
+  6 hash + challenge compare     median     13.67  IQR [    13.13,     16.44]   share median   0.2%  IQR [  0.2,   0.2]
+  total (stage 1 start .. 6 end) median   6494.54  IQR [  6168.31,   7271.80]
+Measured rejection stage per invalid case (n=300 each; stage 0 = rejected by sqisign_verify() before protocols_verify())
+  length 199 B                      stage 0: 300/300
+  length 201 B                      stage 0: 300/300
+  matrix entry >= 2^198             stage 1: 300/300   time in failing stage median      0.47 us IQR [     0.37,      0.89]
+  pk: A = 2 (singular)              stage 2: 300/300   time in failing stage median      0.11 us IQR [     0.10,      0.16]
+  pk: random A coefficient          stage 3: 300/300   time in failing stage median    728.63 us IQR [   696.21,    841.88]
+  pk: another user's valid key      stage 5: 300/300   time in failing stage median   1330.95 us IQR [  1281.10,   1498.80]
+  E_aux: A = 2 (singular)           stage 2: 300/300   time in failing stage median      0.28 us IQR [     0.25,      0.40]
+  E_aux: random A coefficient       stage 5: 300/300   time in failing stage median   1375.42 us IQR [  1309.36,   1565.88]
+  E_aux: from another signature     stage 5: 300/300   time in failing stage median    938.76 us IQR [   873.53,   1107.18]
+  challenge: 1 bit flipped          stage 5: 300/300   time in failing stage median   1320.81 us IQR [  1270.12,   1493.53]
+  garbage passing cheap checks      stage 5: 300/300   time in failing stage median   1362.29 us IQR [  1306.15,   1577.01]
+
+Model name:                           AMD Ryzen 7 7435HS
+6.6.87.2-microsoft-standard-WSL2
+(the-sqisign nist-v3 + fieldtest-hooks.patch + verify-profile.patch; run alone, pinned to CPU 2)

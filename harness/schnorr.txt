@@ -1,0 +1,4 @@
+coincurve 21.0.0
+BIP-340 verify (libsecp256k1 via coincurve, incl. Python overhead): 25.4 us/verify  ok=2000
+BIP-340 verify (libsecp256k1 via coincurve, incl. Python overhead): 25.2 us/verify  ok=2000
+BIP-340 verify (libsecp256k1 via coincurve, incl. Python overhead): 25.2 us/verify  ok=2000

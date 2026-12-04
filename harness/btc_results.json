@@ -1,0 +1,60 @@
+{
+ "Schnorr P2TR key-path (baseline)": {
+  "base": 94,
+  "wit": 68,
+  "wu": 444,
+  "vb": 111,
+  "tpb": 9009
+ },
+ "Paper v0.9 leaf, P2TR (INSECURE)": {
+  "base": 94,
+  "wit": 324,
+  "wu": 700,
+  "vb": 175,
+  "tpb": 5714
+ },
+ "<pk> OP_SQISIGN, P2TR (pre-quantum key path)": {
+  "base": 94,
+  "wit": 325,
+  "wu": 701,
+  "vb": 176,
+  "tpb": 5706
+ },
+ "<pk> OP_SQISIGN, P2TR +1 backup leaf (pre-quantum key path)": {
+  "base": 94,
+  "wit": 357,
+  "wu": 733,
+  "vb": 184,
+  "tpb": 5457
+ },
+ "<pk> OP_SQISIGN, P2MR depth 0 (ANYONE-CAN-SPEND, invalid construction)": {
+  "base": 94,
+  "wit": 293,
+  "wu": 669,
+  "vb": 168,
+  "tpb": 5979
+ },
+ "<pk> OP_SQISIGN, P2MR +1 backup leaf": {
+  "base": 94,
+  "wit": 325,
+  "wu": 701,
+  "vb": 176,
+  "tpb": 5706
+ },
+ "p2mr_depth": {
+  "d0_owner": true,
+  "d0_junk": true,
+  "d0_empty": true,
+  "d1_owner": true,
+  "d1_junk": false,
+  "d1_attacker": false
+ },
+ "security": {
+  "paper_owner": false,
+  "paper_attacker": false,
+  "paper_attacker_with_OP1": true,
+  "fixed_owner": true,
+  "fixed_attacker": false,
+  "fixed_tampered": false
+ }
+}

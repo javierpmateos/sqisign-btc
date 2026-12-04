@@ -1,0 +1,9 @@
+flip value-bit 197 in subsets of entries {1,2,3}; accepted counts over 20 sigs:
+  (1,) 20
+  (2,) 20
+  (3,) 20
+  (1, 2) 20
+  (1, 3) 20
+  (2, 3) 20
+  (1, 2, 3) 20
+distinct valid alternative encodings per signature (avg): 7.0

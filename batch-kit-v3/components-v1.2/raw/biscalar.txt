@@ -1,0 +1,10 @@
+simulated loop iterations, 200 distinct sigs: 114967   (coverage, ec.c:707 b0: 114967)
+simulated loop iterations, sig#0 x200:       113800   (coverage: 113800)
+signatures needing the final ec_mul:          65   (coverage: 73)
+
+per verification: iterations mean 574.8, min 552, max 601, sd 9.1
+scalar biscalar cost per verification: mean 0.749 Mcyc = 8.7% of verify (8.57 Mcyc)
+lockstep work / scalar work, same algorithm, masked (run to the slowest lane): mean 1.85x  (p95 2.12x)
+lockstep work / scalar work, fixed-length 3-point ladder (no data-dependent control): mean 2.08x  (p95 2.31x)
+  -> effect on whole-verify lockstep speedup (3.3x elsewhere): this stage is 8.7% of verify; overall 3.07x
+  -> effect on whole-verify lockstep speedup (3.3x elsewhere): this stage is 8.7% of verify; overall 3.02x

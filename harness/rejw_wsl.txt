@@ -1,0 +1,14 @@
+Worst-case rejection (rejw): n=300 per case, 4 cases interleaved in random order in one process, times in us
+  valid signature (accept)           median   6388.330  IQR [  6202.137,   6691.923]  accepted 300/300  median/valid-median 1.000  per-iteration ratio median 1.000 IQR [1.000, 1.000]
+  valid sig, message 1 bit flipped   median   6369.304  IQR [  6183.662,   6663.984]  accepted 0/300  median/valid-median 0.997  per-iteration ratio median 0.993 IQR [0.963, 1.032]
+  valid sig, another user's key      median   3336.661  IQR [  3153.573,   3512.005]  accepted 0/300  median/valid-median 0.522  per-iteration ratio median 0.521 IQR [0.477, 0.543]
+  valid sig, challenge byte altered  median   3343.353  IQR [  3156.229,   3543.885]  accepted 0/300  median/valid-median 0.523  per-iteration ratio median 0.517 IQR [0.470, 0.548]
+Last stage entered (verify-profile.patch; 6 = final hash comparison; for 'valid' it is the accepting stage)
+  valid signature (accept)            stage 6: 300/300
+  valid sig, message 1 bit flipped    stage 6: 300/300
+  valid sig, another user's key       stage 5: 300/300
+  valid sig, challenge byte altered   stage 5: 300/300
+
+Model name:                           AMD Ryzen 7 7435HS
+6.6.87.2-microsoft-standard-WSL2
+(the-sqisign nist-v3 + fieldtest-hooks.patch + verify-profile.patch + hdkit appends; fieldtest rebuilt 2026-11-27 with modes rejw and vserve, OpenSSL 3 headers from conda; run alone, pinned to CPU 2)

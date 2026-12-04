@@ -1,0 +1,188 @@
+%% ═════════════════════════════════════════════════════════════════════════════
+%% SQIsign-BTC v1.0 — additions and corrections (November 14, 2026)
+%% Paste each block where indicated. Uses macros already in the preamble (\SQIsign, \opsqi, ...).
+%% Every number below comes from the raw outputs in the hdkit (hd.txt, hd_clean.txt, hd_wallet*.txt,
+%% baseline.txt) and was measured on the same 2-vCPU AVX-512 Xeon VM as Section 6.
+%% ═════════════════════════════════════════════════════════════════════════════
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK A — replaces the subsection "Key derivation" in Section 4
+%%           (the old text said: "All derivation is hardened-only")
+%% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Key derivation}
+\label{sec:derivation}
+
+\paragraph{Hardened derivation.} From a 64-byte master seed $s$, hardened children are obtained as
+before: $seed_{kg} = \mathrm{HKDF}(s, \texttt{"sqisign-btc/kg/"}\|a\|i, 48)$ is passed to
+$\SQIsign.\mathsf{KeyGen}$ and $k_{sig} = \mathrm{HKDF}(s, \texttt{"sqisign-btc/dmdc/"}\|a\|i, 32)$ keys the
+signing-seed PRF of \S\ref{sec:hdmdc}.
+
+\paragraph{Public (non-hardened) derivation.} Earlier versions of this paper stated that \SQIsign{} only
+supports hardened derivation. That is not the case. \SQIsign{} keys can be re-randomized by walking from the
+public curve along an isogeny whose kernel is derived from public data: the idea was described for
+Bitcoin wallets in~\cite{conduition2026isogenies} and formalized as signatures with randomizable keys
+in~\cite{basso2026swrk}. We observe that Round~3 already contains everything needed, because the verifier's
+first step \emph{is} such a walk: given $pk = (E_{pk}, hint)$ and a 128-bit scalar $c$, verification
+computes the challenge curve
+\[
+  E_{chl} \;=\; E_{pk} / \langle P + [c]\,Q \rangle ,
+\]
+where $(P,Q)$ is the canonical basis of the $2$-power torsion recovered from $hint$~\cite{sqisign3}, and
+normalizes it to a canonical Montgomery model. The signer, in turn, already computes the left
+$\mathcal{O}_0$-ideal $I_{sk}\cdot I_{c}$ of the composition $E_0 \to E_{pk} \to E_{chl}$ in every signature.
+
+\begin{definition}[Public child derivation]\label{def:ckd}
+Let an extended public key be $(pk, cc)$ with a 32-byte chain code $cc$, and let
+\[
+  I = \mathrm{HMAC\text{-}SHA512}\bigl(cc,\ pk \,\|\, \mathrm{ser}_{32}(i)\bigr), \qquad t = I_{[0,16)}, \qquad cc_i = I_{[32,64)}.
+\]
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item $\mathsf{CKDpub}((pk,cc), i)$: compute $E_i = E_{pk}/\langle P + [t]Q\rangle$ exactly as the verifier
+    computes $E_{chl}$ for challenge $t$; output $pk_i = (E_i, hint_i)$ with $hint_i$ the canonical-basis hint
+    of $E_i$, and chain code $cc_i$. Requires no secret and only verification code.
+  \item $\mathsf{CKDpriv}((sk,pk,cc), i)$: compute the ideal $I_{sk}\cdot I_t$ as in signing, replace it by a
+    small equivalent ideal of prime norm, apply ideal-to-isogeny, and finish as in $\mathsf{KeyGen}$
+    (canonical basis, hint, change-of-basis matrix). Output an ordinary \SQIsign{} secret key for $pk_i$.
+\end{itemize}
+\end{definition}
+
+The derived keys are ordinary \SQIsign{} keys: signing, verification, \opsqi{} and the witness format are
+unchanged, and a watch-only wallet or payment server holding only $(pk, cc)$ can generate addresses.
+We implemented both maps on the unmodified Round-3 reference code by appending 92 lines that call existing
+internal functions; results are in \S\ref{sec:eval-hd}.
+
+\paragraph{Caveats.}
+(i) As in BIP32, a child secret key together with the extended public key reveals the parent secret key,
+since the endomorphism ring of $E_i$ and the public isogeny $E_{pk}\to E_i$ determine that of $E_{pk}$.
+(ii) Definition~\ref{def:ckd} reuses the 128-bit challenge walk as is. Two siblings are then connected by a
+$2$-power isogeny of length about 256, so linking them without the chain code is a meet-in-the-middle
+search of about $2^{128}$ classical steps, but linking a child to a \emph{known} parent curve costs only
+about $2^{64}$; the parent key must therefore never appear on chain, which BIP32 account keys do not.
+(iii) We have not proven unforgeability or unlinkability for this shortcut. Basso et al.\ prove
+unlinkability against unbounded adversaries and unforgeability under \SQIsign's assumptions for their
+construction~\cite{basso2026swrk}; a deployable design should instantiate theirs and inherit those proofs.
+(iv) Hash-based schemes have no analogue of $\mathsf{CKDpub}$~\cite{kudinov2025}; lattice-based
+alternatives exist with larger keys and signatures~\cite{latticehd2026}.
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK B — new subsection in Section 6 (Field Evaluation), after the H-DMDC subsection
+%% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Public key derivation on the real implementation}
+\label{sec:eval-hd}
+
+We appended $\mathsf{CKDpub}$ to the verification module (26 lines, reusing the verifier's challenge-isogeny
+routine) and $\mathsf{CKDpriv}$ to the signing module (66 lines, reusing the signer's challenge-ideal routine
+and the tail of key generation). Neither change touches existing code paths, and all level-I tests,
+including the official KATs, still pass. Table~\ref{tab:hd} reports 300 random tweaks under one parent key.
+
+\begin{table}[H]
+\centering
+\caption{Public child-key derivation on \SQIsign{} Round~3, NIST-I ($n=300$ tweaks, single core).}
+\label{tab:hd}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Property & Result \\
+\midrule
+$\mathsf{CKDpub}$ and $\mathsf{CKDpriv}$ give the same 83-byte child key & 300/300 \\
+Child signature verifies under the publicly derived key & 300/300 \\
+Same signature rejected under the parent key & 300/300 \\
+Same signature rejected under a sibling key & 300/300 \\
+Depth-5 chain: routes agree and signatures verify & 5/5 \\
+\midrule
+$\mathsf{CKDpub}$, median (IQR)        & 0.709\,ms [0.698, 0.728] \\
+$\mathsf{CKDpriv}$, median (IQR)       & 8.71\,ms [8.27, 9.58] \\
+Signing with a derived key, median     & 26.1\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$\mathsf{CKDpub}$ costs about 22\% of one signature verification, and $\mathsf{CKDpriv}$ about as much as
+key generation. An independent run on a clean clone of the reference repository with only these 92 lines
+added gave the same outcome (200/200 on every property). End to end, a watch-only wallet holding only an
+extended public key derived ten addresses at path $m/0/i$, each a P2MR output with leaf
+\texttt{<pk$_i$> OP\_SQISIGN} and a backup leaf; the signer derived the matching secret keys and every spend
+was accepted by a tapscript evaluator calling the unmodified verifier, while signatures by the parent key
+or by a sibling key were rejected. The spend weight is 701\,WU, identical to a non-derived key.
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK C — corrections to Section 6 "Validation cost and a per-block budget"
+%% ─────────────────────────────────────────────────────────────────────────────
+% C.1 Replace the "Same-machine baseline" paragraph with:
+\paragraph{Same-machine baseline.} BIP-340 verification on the same machine takes 29.4\,$\mu$s with
+libsecp256k1 built from source with its default configuration, and 25.5\,$\mu$s through Python bindings
+that bundle their own build. One \SQIsign{} verification (3.17\,ms) therefore costs between 108 and 124
+Schnorr verifications, depending on the libsecp256k1 build; we use the range rather than a single ratio.
+Under BIP-342, a 4\,MWU block allows roughly $80{,}000$ signature checks, i.e.\ 2.0--2.4\,s on one core here.
+
+% C.2 Add after the budget derivation (and reword any claim that worst-case validation "stays below"
+%     today's worst-case Taproot block — it does not; the SQIsign budget is additive):
+\paragraph{The budget is additive.} The budget bounds the time spent in \opsqi{}, not the block. A block may
+contain 500 \SQIsign{} spends and fill its remaining $\approx$3.67\,MWU with signature checks at the maximum
+density BIP-342 allows, for $1.59 + 2.16 = 3.74$\,s on one core against 2.35\,s for an all-Schnorr block
+(native libsecp256k1 figures): the Taproot worst case grows by a factor of about 1.6. This is still far
+from the worst case of legacy script, which BIP~54 describes as several minutes on high-end devices and up
+to a few hours on low-end ones, and which BIP~54 reduces by a factor of 40~\cite{bip54}. A budget that left
+the Taproot worst case unchanged would have to charge each \SQIsign{} verification its full Schnorr
+equivalent, which is option~B of \S\ref{sec:trilemma}.
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK D — new paragraph for the Discussion, next to the comparison with SHRINCS / the trilemma
+%% ─────────────────────────────────────────────────────────────────────────────
+\paragraph{A functional axis: public derivation.} The comparison so far is about bytes and CPU, where
+\SQIsign{} wins the first and loses the second. Public derivation (\S\ref{sec:derivation},
+\S\ref{sec:eval-hd}) is a third axis on which hash-based schemes cannot follow: extended public keys,
+watch-only wallets, payment servers and descriptor-based multi-party setups that generate fresh,
+mutually unlinkable keys without touching a signing device. With hash-based signatures every new address
+requires the device, or all addresses reveal one long-lived key when spent. Lattice schemes can offer
+public derivation at kilobyte sizes~\cite{latticehd2026}; \SQIsign{} offers it at 283~bytes with code the
+verifier already runs. This does not resolve the trilemma of \S\ref{sec:trilemma}, but it changes what
+\SQIsign{} would be chosen for: not as the cheapest signature, but as the only compact one compatible
+with today's wallet architecture.
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK E — rows for the table "Revisions within v1.0" (Appendix A)
+%% ─────────────────────────────────────────────────────────────────────────────
+% "All derivation is hardened-only" & Public derivation via the verifier's challenge map, tested (300/300) &
+%     Round 3 supports it with existing routines; see \cite{conduition2026isogenies,basso2026swrk} \\
+% Budget keeps worst case below the Taproot worst case & Budget is additive: Taproot worst case grows $\approx$1.6$\times$ &
+%     Remaining block space can still carry maximum-density Schnorr checks \\
+% Schnorr baseline 25.2\,$\mu$s (``upper bound'') & 25.5--29.4\,$\mu$s; ratio 108--124 &
+%     Native libsecp256k1 build is slower than the bundled one, not faster \\
+
+
+%% ─────────────────────────────────────────────────────────────────────────────
+%% BLOCK F — refs.bib entries
+%% ─────────────────────────────────────────────────────────────────────────────
+% @misc{basso2026swrk,
+%   author       = {Basso, Andrea and Borin, Giacomo and Corte-Real Santos, Maria and Dartois, Pierrick and
+%                   Invernizzi, Riccardo and Maino, Luciano and Pedersen, Robi and Seck, Michel},
+%   title        = {Isogeny-based Signatures with Randomizable Keys},
+%   howpublished = {Cryptology ePrint Archive, Paper 2026/1169},
+%   year         = {2026}
+% }
+% @misc{conduition2026isogenies,
+%   author       = {conduition},
+%   title        = {Bitcoin Devs Should Be Learning Isogeny Cryptography},
+%   howpublished = {\url{https://conduition.io/cryptography/isogenies-intro/}},
+%   year         = {2026},
+%   month        = mar,
+%   note         = {Updated June 9, 2026}
+% }
+% @misc{latticehd2026,
+%   author       = {Deegan, Conor and Fitzwater, James and Gur, Kamil Doruk and Nugent, David},
+%   title        = {Lattice {HD} Wallets: Post-Quantum {BIP32} Hierarchical Deterministic Wallets from Lattice Assumptions},
+%   howpublished = {Cryptology ePrint Archive, Paper 2026/380},
+%   year         = {2026}
+% }
+% @misc{bip54,
+%   author       = {Poinsot, Antoine and Corallo, Matt},
+%   title        = {{BIP} 54: Consensus Cleanup},
+%   howpublished = {Bitcoin Improvement Proposal. \url{https://bips.dev/54}},
+%   year         = {2026},
+%   note         = {Version 1.0.0, May 22, 2026}
+% }

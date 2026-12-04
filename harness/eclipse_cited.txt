@@ -1,0 +1,20 @@
+# ECLIPSE figures CITED, NOT MEASURED (paper v1.4.2, Sec. 9.2, "ECLIPSE as an alternative").
+# Source: D. Ray, "ECLIPSE: Strongly Unforgeable Isogeny Signatures from the Prime-Degree Variant of PRISM",
+#         Cryptology ePrint Archive, Paper 2026/2312, revision of 2026-11-13. FULL TEXT read 2026-12-04 (PDF supplied
+#         by the author of this kit). Preprint, not peer reviewed.
+# Sizes (its Tables 2-4): public key 83 B, signature 206 B at NIST level I (no longer an assumption).
+# Timings (its Table 5, one session 2026-10-07, Xeon 2.8 GHz VM, Rust vs the C reference's broadwell build):
+#   verification, megacycles: SQIsign (C) 11.1; ECLIPSE cold 22.3; ECLIPSE prepared key 18.2  -> 2.0x / 1.6x
+#   signing, megacycles (mean): SQIsign (C) 95.1; ECLIPSE 36.0                                 -> 2.6x faster
+# Primality test (its Sec. 5, "The bases"): the verifier draws Miller-Rabin bases from the caller's RNG (t = 18 rounds
+#   at NIST-I), so its verdict on a crafted composite d is not deterministic. For consensus the paper proposes bases
+#   derived from the public key and the digest, which leaves the worst case 4^-t and "asks for about lambda rounds";
+#   by its measurement lambda rounds take a cold verification "from 21.6 ... to 31.1" megacycles at NIST-I (+44%).
+#   DET_VERIFY_MULT = 31.1 / 21.6. This consensus profile is the paper's suggestion, not an implemented variant.
+# Code: eclipse-rs (commit 4b15890) not public as of 2026-12-04 (git ls-remote asks for credentials).
+SIG_BYTES 206
+PK_BYTES 83
+SIGN_SPEEDUP 2.6
+VERIFY_COST_FACTOR 2.0
+VERIFY_COST_FACTOR_PREPARED 1.6
+DET_VERIFY_MULT 1.4398148

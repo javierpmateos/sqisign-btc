@@ -1,0 +1,9 @@
+Batch (8-lane AVX-512 IFMA) verification figures used in v1.2, Sec. 6.10 (VM, TSC 2.7 GHz, GCC 13.3, -O3 -march=native)
+Official phases (instrumented nist-v3 build, rdtsc, 200 sigs x2, medians): gluing_start_chain 1.212; generic 4.618; splitting+setup 0.025 Mcyc
+  of which gluing ladders 1.071, rest of gluing 1.212-1.071 = 0.141 Mcyc
+8-lane, median of 7 runs (each best-of-N over 25 groups of 8): gluing ladders 0.247 (range 0.246-0.249); generic steps 1.361 (1.351-1.397)
+Speed-ups: ladders 4.34x; generic 3.39x; 2D chain 5.855 -> 0.247+0.141+1.361+0.025 = 1.774 Mcyc = 3.30x
+Verification with only the 2D chain batched: 8.57 - 5.855 + 1.774 = 4.489 Mcyc = 1.91x
+Exactness: chain end state 200/200; ladder intermediate points 200/200; negative control 2/2 lanes flagged
+Per-op 8-lane costs per signature: theta_DBL 626-632, eval 291, compute+checks+precomp 1191-1198 cyc; Fp mul 8.7 vs 38.5
+Strategy: official 1062 DBL / 1570 eval per verification; DP-optimal saves 3.1-4.0%

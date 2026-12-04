@@ -1,0 +1,6 @@
+Canonical-form test, C(sig) = clear value-bit 197 of matrix entries 1..3 (n=12)
+  honest sigs with value-bit 197 set: e0 0  e1 7  e2 8  e3 5  (of 12)
+  C(sig) differs from sig: 10   C(sig) verifies: 12/12
+  residual malleability AFTER C(): 9 alternative canonical encodings across 9/12 sigs
+  exhaustive 1600-bit scan on 12 sigs: 45/19200 single-bit flips accepted; accepted value-bits: e0.bit196:4 e1.bit197:12 e2.bit196:5 e2.bit197:12 e3.bit197:12
+  canonical single-bit neighbours of C(sig) that verify: 9

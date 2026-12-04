@@ -1,0 +1,7 @@
+Exhaustive top-byte flips (n=100 sigs; entry e = matrix entry, bit b of its MSB => value bit 192+b)
+  entry 0 (byte 106):  b192=  0  b193=  0  b194=  0  b195=  0  b196= 38  b197=  0  b198=  0  b199=  0
+  entry 1 (byte 131):  b192=  0  b193=  0  b194=  0  b195=  0  b196=  0  b197=100  b198=  0  b199=  0
+  entry 2 (byte 156):  b192=  0  b193=  0  b194=  0  b195=  0  b196= 36  b197=100  b198=  0  b199=  0
+  entry 3 (byte 181):  b192=  0  b193=  0  b194=  0  b195=  0  b196=  0  b197=100  b198=  0  b199=  0
+  distinct alternative signatures that verify for the SAME (pk,msg): 374 over 100 originals
+  flip value-bit 197 in all four entries simultaneously -> verifies: 0/100

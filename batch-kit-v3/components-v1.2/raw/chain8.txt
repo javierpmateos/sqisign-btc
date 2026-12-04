@@ -1,0 +1,4 @@
+groups 25 (signatures 200), lanes failing checks: 0
+per chain: 1062 theta_DBL, 1570 evals, 195 isogeny computes
+8-lane generic steps: 1.354 Mcyc per signature (best of 5)
+end-of-chain state (inv_dual_null_point + dbl_data, 16 F_p values): 200/200 signatures exact match

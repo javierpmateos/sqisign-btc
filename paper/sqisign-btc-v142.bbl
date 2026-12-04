@@ -1,0 +1,492 @@
+\newcommand{\etalchar}[1]{$^{#1}$}
+\begin{thebibliography}{BBCRS{\etalchar{+}}26}
+
+\bibitem[AAA{\etalchar{+}}26]{sqisign3}
+Marius~A. Aardal, Gora Adj, Diego~F. Aranha, Andrea Basso, et~al.
+\newblock {SQIsign}: Algorithm specifications and supporting documentation,
+  version 3.0.
+\newblock Technical report, NIST Post-Quantum Cryptography Additional
+  Signatures, Round 3 submission, September 2026.
+\newblock September 1, 2026.
+  \url{https://sqisign.org/spec/sqisign-20260901.pdf}.
+
+\bibitem[ABD{\etalchar{+}}25]{abd25}
+Marius~A. Aardal, Andrea Basso, Luca {De Feo}, Sikhar Patranabis, and Benjamin
+  Wesolowski.
+\newblock A complete security proof of {SQIsign}.
+\newblock Advances in Cryptology -- {CRYPTO} 2025, Lecture Notes in Computer
+  Science, vol.~16005, pp.~190--222, 2025.
+\newblock First complete {EUF-CMA} security proof of {SQIsign} in the {ROM};
+  introduces Fiat--Shamir with hints framework.
+
+\bibitem[ABR26]{abr25}
+Marius~A. Aardal, Andrea Basso, and Doreen Riepel.
+\newblock The algebraic isogeny model: A general model with applications to
+  {SQIsign} and key exchanges.
+\newblock Cryptology ePrint Archive, Report 2026/032, 2026.
+\newblock Introduces the Algebraic Isogeny Model ({AIM}) and proves {SQIsign}
+  is {EUF-CMA} secure in the {AIM}+{QROM}, resolving a long-standing open
+  problem.
+
+\bibitem[AMV15]{ams15}
+Giuseppe Ateniese, Bernardo Magri, and Daniele Venturi.
+\newblock Subversion-resilient signature schemes.
+\newblock In {\em Proceedings of the 22nd ACM SIGSAC Conference on Computer and
+  Communications Security (CCS)}, pages 364--375. ACM, 2015.
+
+\bibitem[{Ant}26a]{anthropic2026hawk}
+{Anthropic}.
+\newblock Discovering cryptographic weaknesses with {Claude}.
+\newblock July 28, 2026. Key-recovery improvement on HAWK and on 7-round
+  AES-128.
+  \url{https://www.anthropic.com/research/discovering-cryptographic-weaknesses},
+  2026.
+
+\bibitem[{Ant}26b]{anthropic2026lattice}
+{Anthropic}.
+\newblock Lattice papers: quasi-polynomial quantum algorithms for structured
+  lattice problems.
+\newblock Four theoretical preprints posted November 30, 2026.
+  \url{https://github.com/anthropics/formal-math/tree/lattice-papers/lattices},
+  2026.
+
+\bibitem[AOTZ20]{aranha2020hedged}
+Diego~F. Aranha, Claudio Orlandi, Akira Takahashi, and Greg Zaverucha.
+\newblock Security of hedged {Fiat--Shamir} signatures under fault attacks.
+\newblock In {\em Advances in Cryptology -- EUROCRYPT 2020}. Springer, 2020.
+\newblock Full version: Cryptology ePrint Archive, Paper 2019/956.
+
+\bibitem[BBC{\etalchar{+}}26]{prismsalt26}
+Andrea Basso, Giacomo Borin, Wouter Castryck, Maria Corte-Real~Santos, Riccardo
+  Invernizzi, Antonin Leroux, Luciano Maino, Frederik Vercauteren, and Benjamin
+  Wesolowski.
+\newblock {PRISM} with a pinch of salt: Simple, efficient and strongly
+  unforgeable signatures from isogenies.
+\newblock Cryptology ePrint Archive, Paper 2026/443, 2026.
+
+\bibitem[BBCRS{\etalchar{+}}26]{basso2026swrk}
+Andrea Basso, Giacomo Borin, Maria Corte-Real~Santos, Pierrick Dartois,
+  Riccardo Invernizzi, Luciano Maino, Robi Pedersen, and Michel Seck.
+\newblock Isogeny-based signatures with randomizable keys.
+\newblock Cryptology ePrint Archive, Paper 2026/1169, 2026.
+
+\bibitem[BCD{\etalchar{+}}19]{eip1559}
+Vitalik Buterin, Eric Conner, Rick Dudley, Matthew Slipper, Ian Norden, and
+  Abdelhamid Bakhta.
+\newblock {EIP}-1559: Fee market change for {ETH} 1.0 chain.
+\newblock Ethereum Improvement Proposal.
+  \url{https://eips.ethereum.org/EIPS/eip-1559}, 2019.
+
+\bibitem[BFL{\etalchar{+}}22]{eip4844}
+Vitalik Buterin, Dankrad Feist, Diederik Loerakker, George Kadianakis, Matt
+  Garnett, Mofi Taiwo, and Ansgar Dietrichs.
+\newblock {EIP}-4844: Shard blob transactions.
+\newblock Ethereum Improvement Proposal.
+  \url{https://eips.ethereum.org/EIPS/eip-4844}, 2022.
+
+\bibitem[BHFD26]{bip360draft}
+Hunter Beast, Ethan Heilman, and Isabel Foxen~Duke.
+\newblock {BIP} 360: Pay to {Merkle} root ({P2MR}).
+\newblock Bitcoin Improvement Proposal, Draft, version 0.12.1 (2026-07-24).
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki}, 2026.
+\newblock Depth-zero script trees anyone-can-spend since version 0.12.0
+  (2026-06-18).
+
+\bibitem[BHJ{\etalchar{+}}25]{bassohe25ct}
+Andrea Basso, Chenfeng He, David Jacquemin, Fatna Kouider, P\'eter Kutas,
+  Anisha Mukherjee, Sina Schaeffler, and Sujoy Sinha~Roy.
+\newblock Constant-time quaternion algorithms for {SQIsign}.
+\newblock Cryptology ePrint Archive, Paper 2025/2192, 2025.
+\newblock Preprint.
+
+\bibitem[{BIP}24a]{bip346}
+{BIP 346 authors}.
+\newblock {BIP} 346: {OP\_TXHASH}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0346.md}, 2024.
+\newblock Assigns {OP\_SUCCESS189} (0xbd).
+
+\bibitem[{BIP}24b]{bip348}
+{BIP 348 authors}.
+\newblock {BIP} 348: {OP\_CHECKSIGFROMSTACK}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0348.md}, 2024.
+\newblock Assigns {OP\_SUCCESS204} (0xcc).
+
+\bibitem[{BIP}24c]{bip349}
+{BIP 349 authors}.
+\newblock {BIP} 349: {OP\_INTERNALKEY}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0349.md}, 2024.
+\newblock Assigns {OP\_SUCCESS203} (0xcb).
+
+\bibitem[{BIP}25a]{bip442}
+{BIP 442 authors}.
+\newblock {BIP} 442: {OP\_PAIRCOMMIT}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0442.md}, 2025.
+\newblock Assigns {OP\_SUCCESS205} (0xcd).
+
+\bibitem[{BIP}25b]{bip446}
+{BIP 446 authors}.
+\newblock {BIP} 446: {OP\_TEMPLATEHASH}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0446.md}, 2025.
+\newblock Assigns {OP\_SUCCESS206} (0xce).
+
+\bibitem[{BIP}26]{bip449}
+{BIP 449 authors}.
+\newblock {BIP} 449: {OP\_TWEAKADD}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0449.md}, 2026.
+\newblock Tentatively proposes 0xbe (``or TBD, any unused OP\_SUCCESSx'').
+
+\bibitem[{Bit}26]{corebytespersigop}
+{Bitcoin Core}.
+\newblock Policy: {\texttt{-bytespersigop}}
+  (\texttt{DEFAULT\_BYTES\_PER\_SIGOP} = 20) and sigop-adjusted virtual size.
+\newblock
+  \url{https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h},
+  2026.
+
+\bibitem[con26a]{conduition2026isogenies}
+conduition.
+\newblock Bitcoin devs should be learning isogeny cryptography.
+\newblock \url{https://conduition.io/cryptography/isogenies-intro/}, March
+  2026.
+\newblock Blog post, updated June 9, 2026; not peer reviewed.
+
+\bibitem[con26b]{shrincsbip26}
+conduition.
+\newblock {SHRINCS}: an efficient hash-based signature scheme for {Bitcoin}
+  (first draft {BIP}).
+\newblock Bitcoin Development Mailing List, 26 August 2026; draft at
+  \url{https://github.com/SHRINCS/shrincs-bip}, August 2026.
+\newblock Unnumbered draft, not yet submitted. 48-byte public keys; stateful
+  signatures 548--4{,}619 bytes; stateless signatures 5{,}777 bytes
+  (5{,}776-byte SLH-DSA part plus one indicator byte).
+
+\bibitem[CS17]{eprint2017212}
+Craig Costello and Benjamin Smith.
+\newblock Montgomery curves and their arithmetic: the case of large
+  characteristic fields.
+\newblock Cryptology ePrint Archive, Paper 2017/212.
+  \url{https://eprint.iacr.org/2017/212}, 2017.
+
+\bibitem[DD{\etalchar{+}}25]{dallaire2025}
+Pierre-Luc Dallaire-Demers et~al.
+\newblock Quantum resource estimates for attacking secp256k1.
+\newblock arXiv preprint arXiv:2508.14011, August 2025.
+\newblock First plausible {CRQC} window for secp256k1: 2027--2033 under
+  optimistic assumptions.
+
+\bibitem[DECA23]{diamandis2023multidim}
+Theo Diamandis, Alex Evans, Tarun Chitra, and Guillermo Angeris.
+\newblock Designing multidimensional blockchain fee markets.
+\newblock In {\em 5th Conference on Advances in Financial Technologies (AFT
+  2023)}, LIPIcs, 2023.
+
+\bibitem[Del26]{uncond13}
+Jos{\'e}~Luis Delgado.
+\newblock The supersingular isogeny problem in time and memory $p^{1/3+o(1)}$,
+  unconditionally.
+\newblock arXiv:2609.22018, 2026.
+
+\bibitem[DFGN26]{latticehd2026}
+Conor Deegan, James Fitzwater, Kamil~Doruk Gur, and David Nugent.
+\newblock Lattice {HD} wallets: Post-quantum {BIP32} hierarchical deterministic
+  wallets from lattice assumptions.
+\newblock Cryptology ePrint Archive, Paper 2026/380, 2026.
+
+\bibitem[DFR26]{defeo26issue}
+Luca De~Feo and Dustin Ray.
+\newblock {SUF-CMA SQIsign}.
+\newblock GitHub issue \#18,
+  \url{https://github.com/SQISign/the-sqisign/issues/18}, 2026.
+\newblock Discussion of July 3--8, 2026.
+
+\bibitem[DT17]{bip118}
+Christian Decker and Anthony Towns.
+\newblock {BIP} 118: {SIGHASH\_ANYPREVOUT} for {Taproot} scripts.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0118.mediawiki}, 2017.
+\newblock Uses key\_version 0x01 in the BIP-342 signature message.
+
+\bibitem[Gid25]{gidney2025}
+Craig Gidney.
+\newblock Tracking the cost of quantum factoring.
+\newblock arXiv preprint arXiv:2505.15917, May 2025.
+
+\bibitem[Hei26]{heilman2026ml}
+Ethan Heilman.
+\newblock {[bitcoin-dev]} algorithm agility and post-quantum signature
+  selection.
+\newblock Bitcoin Development Mailing List, February 2026.
+\newblock Introduces everyday/backup signature framework; positions {SQIsign}
+  as target everyday signature in 3--5 year horizon.
+
+\bibitem[HS23]{bip347}
+Ethan Heilman and Armin Sabouri.
+\newblock {BIP} 347: {OP\_CAT} in tapscript.
+\newblock Bitcoin Improvement Proposal, Complete.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki}, 2023.
+\newblock Assigns {OP\_SUCCESS126} (0x7e).
+
+\bibitem[Ing25]{bip443}
+Salvatore Ingala.
+\newblock {BIP} 443: {OP\_CHECKCONTRACTVERIFY}.
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0443.mediawiki}, 2025.
+\newblock Assigns {OP\_SUCCESS187} (0xbb).
+
+\bibitem[KE10]{rfc5869}
+Hugo Krawczyk and Pasi Eronen.
+\newblock {HMAC}-based extract-and-expand key derivation function ({HKDF}).
+\newblock {RFC} 5869, May 2010.
+
+\bibitem[KJL{\etalchar{+}}26]{kim26power}
+Won Kim, Jaeho Jeon, JeongHwan Lee, Suseong Lee, Young-Sik Kim, and Changmin
+  Lee.
+\newblock Power analysis on {SQIsign} via ideal reconstruction from quaternion
+  leakages.
+\newblock Cryptology ePrint Archive, Paper 2026/2508, 2026.
+\newblock Preprint, not peer reviewed; abstract only.
+
+\bibitem[KN25]{kudinov2025}
+Mikhail Kudinov and Jonas Nick.
+\newblock Hash-based signature schemes for {Bitcoin}'s post-quantum future.
+\newblock Cryptology ePrint Archive, Report 2025/2203, 2025.
+\newblock Shows {BIP-32} non-hardened derivation is fundamentally incompatible
+  with stateful hash-based signatures.
+
+\bibitem[KPR{\etalchar{+}}26]{pqm4}
+Matthias~J. Kannwischer, Richard Petri, Joost Rijneveld, Peter Schwabe, and
+  Ko~Stoffelen.
+\newblock {PQM4}: Post-quantum crypto library for the {ARM} {Cortex-M4}.
+\newblock \url{https://github.com/mupq/pqm4}, benchmarks.md, 2026.
+\newblock Accessed November 28, 2026; cycle counts measured at 24\,MHz.
+
+\bibitem[LHK{\etalchar{+}}24]{lee2024fault}
+Jeonghwan Lee, Donghoe Heo, Hyeonhak Kim, Gyusang Kim, Suhri Kim, Heeseok Kim,
+  and Seokhie Hong.
+\newblock Fault attack on {SQIsign}.
+\newblock In {\em Post-Quantum Cryptography -- {PQCrypto} 2024}, volume 14772
+  of {\em Lecture Notes in Computer Science}, pages 54--76. Springer, 2024.
+\newblock First fault attack on {SQIsign}; targets ideal generator in
+  commitment phase; key recovery for both deterministic and randomized
+  versions; discusses countermeasures.
+
+\bibitem[Mam26]{mamah26}
+Maher Mamah.
+\newblock Concrete security assessment of isogeny-based cryptography with the
+  new isogeny-path algorithm.
+\newblock Cryptology ePrint Archive, Paper 2026/1821, 2026.
+
+\bibitem[Mat26]{fieldkit26}
+Javier Mateos.
+\newblock {SQIsign-BTC} field-test kit for {SQIsign} round 3.
+\newblock Accompanying artifact: \texttt{sqisign-btc-fieldtests-r3.zip}, 2026.
+
+\bibitem[MCJ{\etalchar{+}}25]{mukherjee2025spa}
+Anisha Mukherjee, Maciej Czuprynko, David Jacquemin, P\'eter Kutas, and
+  Sujoy~Sinha Roy.
+\newblock Simple power analysis attack on {SQIsign}.
+\newblock In {\em Progress in Cryptology -- {AFRICACRYPT} 2025}, volume 15651
+  of {\em Lecture Notes in Computer Science}, pages 245--269. Springer, 2025.
+\newblock First {SPA} side-channel attack on {SQIsign}, targeting
+  {Cornacchia}'s algorithm in the quaternion module; implementations not in
+  constant time.
+
+\bibitem[MP24]{gri2024}
+Michele Mosca and Marco Piani.
+\newblock Quantum threat timeline report 2024.
+\newblock Technical report, Global Risk Institute and evolutionQ, December
+  2024.
+\newblock
+  \url{https://globalriskinstitute.org/publication/2024-quantum-threat-timeline-report/}.
+
+\bibitem[Nic26]{checkshrincs26}
+Jonas Nick.
+\newblock {OP\_CHECKSHRINCS}: A hash-based signature opcode for post-quantum
+  {Bitcoin}.
+\newblock Blockstream blog, May 2026.
+\newblock Published 12 May 2026. Signatures $\approx$580\,B (stateful compact
+  path), $\approx$4{,}336\,B stateless with a $2^{32}$ budget,
+  $\approx$4{,}496\,B stateless with a $2^{40}$ budget; no public-key size
+  given.
+
+\bibitem[{NIS}26]{nist2026r3news}
+{NIST}.
+\newblock Nine candidates advance to the third round of the additional digital
+  signatures for the {PQC} standardization process.
+\newblock News, May 14, 2026, with note on HAWK's withdrawal (July 29, 2026).
+  \url{https://www.nist.gov/news-events/news/2026/05/nine-candidates-advance-third-round-additional-digital-signatures-pqc},
+  2026.
+
+\bibitem[{NSA}26]{nsa2026pqc}
+{NSA}.
+\newblock {NSA} advises immediate transition to post-quantum cryptography to
+  protect national security systems.
+\newblock Press release, December 2, 2026.
+  \url{https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/},
+  2026.
+
+\bibitem[ONC26]{nsa2026advisory}
+{Office of the National Cyber Director}, {NSA}, and {CISA}.
+\newblock Joint statement on recent advances in cryptographic and cybersecurity
+  capabilities.
+\newblock December 2, 2026.
+  \url{https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities};
+  also
+  \url{https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf},
+  2026.
+
+\bibitem[OS23]{bip345}
+James O'Beirne and Gregory Sanders.
+\newblock {BIP} 345: {OP\_VAULT}.
+\newblock Bitcoin Improvement Proposal, Closed (proposed replacement: BIP 443).
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0345.mediawiki}, 2023.
+\newblock Assigned {OP\_SUCCESS187} and {OP\_SUCCESS188} (0xbb, 0xbc).
+
+\bibitem[PC26]{bip54}
+Antoine Poinsot and Matt Corallo.
+\newblock {BIP} 54: Consensus cleanup.
+\newblock Bitcoin Improvement Proposal. \url{https://bips.dev/54}, 2026.
+\newblock Version 1.0.0, May 22, 2026.
+
+\bibitem[PFS{\etalchar{+}}26]{corallo2026pq}
+Antoine Poinsot, Cory Fields, Greg Sanders, Jonas Nick, Matt Corallo, Michael
+  Ford, Murch, Pieter Wuille, and Tim Ruffing.
+\newblock Statement on post-quantum signatures in {Bitcoin}.
+\newblock Posted by Matt Corallo on X, December 3, 2026.
+  \url{https://x.com/TheBlueMatt/status/2128598941738709310}; follow-up
+  \url{https://x.com/TheBlueMatt/status/2128605658962677957}, 2026.
+
+\bibitem[Por13]{rfc6979}
+Thomas Pornin.
+\newblock {RFC~6979}: Deterministic usage of the digital signature algorithm
+  ({DSA}) and elliptic curve digital signature algorithm ({ECDSA}).
+\newblock Internet Engineering Task Force, 2013.
+\newblock \url{https://tools.ietf.org/html/rfc6979}.
+
+\bibitem[Ray26a]{ray26aux}
+Dustin Ray.
+\newblock Auxiliary isogeny freedom in {SQIsign}'s two-dimensional
+  representation.
+\newblock Cryptology ePrint Archive, Paper 2026/1305, 2026.
+\newblock Version of October 5, 2026; same text circulated as an Anchorage
+  Digital whitepaper (July 2026).
+
+\bibitem[Ray26b]{ray26eclipse}
+Dustin Ray.
+\newblock {ECLIPSE}: Strongly unforgeable isogeny signatures from the
+  prime-degree variant of {PRISM}.
+\newblock Cryptology ePrint Archive, Paper 2026/2312, 2026.
+\newblock Preprint, not peer reviewed; revision of 2026-11-13 (full text read);
+  figures cited, not measured; code (eclipse-rs, commit 4b15890) not public as
+  of 2026-12-04.
+
+\bibitem[Ruf25]{ruffing2025}
+Tim Ruffing.
+\newblock The post-quantum security of {Bitcoin}'s {Taproot} as a commitment
+  scheme.
+\newblock Cryptology ePrint Archive, Report 2025/1307, 2025.
+\newblock Formal proof that {Taproot} commitments are post-quantum binding and
+  hiding; also specifies a script-path-only deployment strategy for
+  quantum-resistant {Bitcoin} signatures.
+
+\bibitem[Rus25]{bip441}
+Rusty Russell.
+\newblock {BIP} 441: Restoration of disabled script ({Tapleaf} 0xc2).
+\newblock Bitcoin Improvement Proposal, Draft.
+  \url{https://github.com/bitcoin/bips/blob/master/bip-0441.mediawiki}, 2025.
+\newblock Uses a new leaf version; assigns no OP\_SUCCESS value in leaf version
+  0xc0.
+
+\bibitem[Rya26]{ryan2026tob}
+Keegan Ryan.
+\newblock Answering your questions about {Anthropic}'s lattice cryptography
+  results.
+\newblock Trail of Bits blog, December 1, 2026.
+  \url{https://blog.trailofbits.com/2026/12/01/answering-your-questions-about-anthropics-lattice-cryptography-results/},
+  2026.
+
+\bibitem[Sho94]{shor94}
+Peter~W. Shor.
+\newblock Algorithms for quantum computation: Discrete logarithms and
+  factoring.
+\newblock In {\em 35th Annual Symposium on Foundations of Computer Science
+  ({FOCS})}, pages 124--134. IEEE, 1994.
+
+\bibitem[Sim84]{simmons84}
+Gustavus~J. Simmons.
+\newblock The prisoners' problem and the subliminal channel.
+\newblock In {\em Advances in Cryptology -- CRYPTO '83}, pages 51--67. Plenum
+  Press, 1984.
+
+\bibitem[{The}26a]{sqisignweb}
+{The SQIsign team}.
+\newblock {SQIsign} --- performance table (keygen/sign/verify megacycles by
+  platform).
+\newblock \url{https://sqisign.org/}, 2026.
+\newblock Accessed November 3, 2026.
+
+\bibitem[{The}26b]{sqisignrepo}
+{The SQIsign team}.
+\newblock the-sqisign: Reference implementation of {SQIsign}, round 3.
+\newblock \url{https://github.com/SQISign/the-sqisign}, tag \texttt{nist-v3},
+  commit \texttt{6d017708db403bf83977fa70770fc4f7f9e9ff21}, 2026.
+
+\bibitem[Tow25]{corepr33050}
+Anthony Towns.
+\newblock net, validation: don't punish peers for consensus-invalid txs.
+\newblock Bitcoin Core pull request \#33050, merged August 12, 2025 (milestone
+  30.0). \url{https://github.com/bitcoin/bitcoin/pull/33050}, 2025.
+
+\bibitem[Udo26]{udo26}
+Aleksei Udovenko.
+\newblock Solving the supersingular isogeny problem in time $p^{2/5+o(1)}$
+  using bivariate multipoint evaluation.
+\newblock Cryptology ePrint Archive, Paper 2026/1575, 2026.
+\newblock Unconditional; time and memory $p^{2/5+o(1)}$.
+
+\bibitem[W{\etalchar{+}}22]{webber2022}
+Mark Webber et~al.
+\newblock The impact of hardware specifications on reaching quantum advantage
+  in the fault tolerant regime.
+\newblock {\em AVS Quantum Science}, 4(1), 2022.
+\newblock Estimate: $317\times 10^6$ physical qubits to break 256-bit ECC
+  within one hour, $13\times 10^6$ within one day (surface code, 1\,$\mu$s
+  cycle, $10^{-3}$ error).
+
+\bibitem[Wes26]{wes26}
+Benjamin Wesolowski.
+\newblock Solving the supersingular isogeny problem in time and memory
+  $p^{1/3+o(1)}$.
+\newblock Cryptology ePrint Archive, Paper 2026/1486, 2026.
+\newblock Heuristic algorithm (smoothness assumption).
+  \url{https://eprint.iacr.org/2026/1486}.
+
+\bibitem[WNR20]{bip340}
+Pieter Wuille, Jonas Nick, and Tim Ruffing.
+\newblock {BIP} 340: Schnorr signatures for secp256k1.
+\newblock Bitcoin Improvement Proposal, 2020.
+
+\bibitem[WNT20a]{bip341}
+Pieter Wuille, Jonas Nick, and Anthony Towns.
+\newblock {BIP} 341: Taproot: {SegWit} version 1 spending rules.
+\newblock Bitcoin Improvement Proposal, 2020.
+
+\bibitem[WNT20b]{bip342}
+Pieter Wuille, Jonas Nick, and Anthony Towns.
+\newblock {BIP} 342: Validation of taproot scripts.
+\newblock Bitcoin Improvement Proposal, 2020.
+
+\bibitem[YY96]{youngyung96}
+Adam Young and Moti Yung.
+\newblock The dark side of ``black-box'' cryptography, or: Should we trust
+  {Capstone}?
+\newblock In {\em Advances in Cryptology -- CRYPTO '96}, volume 1109 of {\em
+  LNCS}, pages 89--103. Springer, 1996.
+
+\end{thebibliography}

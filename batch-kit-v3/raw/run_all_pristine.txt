@@ -1,0 +1,38 @@
+== bound checker (worst-case bounds of every 8-lane operation)
+bound checker: 24/24 accepted; 2993970 checks, 0 violations
+== correctness against the reference + timing (15 alternating rounds, pinned to core 1)
+8-lane normalisations/splitting: 8600 values compared with the reference, 0 mismatches
+gluing evaluation: 8000 coordinates compared with the reference, 0 mismatches
+bi-scalar: 400 calls compared with the reference, 0 mismatches; 73 lanes needed the final ec_mul
+valid set: batch accepts 200/200, agrees with official on 200/200
+mixed set (1000 items, shuffled): official accepts 200, batch accepts 200, agreement 1000/1000
+rep 0: official 8.933 Mcyc/sig, batch 1.746 Mcyc/sig, ratio 5.12x
+rep 1: official 8.776 Mcyc/sig, batch 1.668 Mcyc/sig, ratio 5.26x
+rep 2: official 8.689 Mcyc/sig, batch 1.718 Mcyc/sig, ratio 5.06x
+rep 3: official 8.705 Mcyc/sig, batch 1.812 Mcyc/sig, ratio 4.80x
+rep 4: official 8.863 Mcyc/sig, batch 1.668 Mcyc/sig, ratio 5.31x
+rep 5: official 8.725 Mcyc/sig, batch 1.722 Mcyc/sig, ratio 5.07x
+rep 6: official 8.719 Mcyc/sig, batch 1.717 Mcyc/sig, ratio 5.08x
+rep 7: official 9.062 Mcyc/sig, batch 1.738 Mcyc/sig, ratio 5.22x
+rep 8: official 8.773 Mcyc/sig, batch 1.739 Mcyc/sig, ratio 5.04x
+rep 9: official 9.262 Mcyc/sig, batch 1.774 Mcyc/sig, ratio 5.22x
+rep 10: official 8.809 Mcyc/sig, batch 1.748 Mcyc/sig, ratio 5.04x
+rep 11: official 8.722 Mcyc/sig, batch 1.755 Mcyc/sig, ratio 4.97x
+rep 12: official 9.207 Mcyc/sig, batch 1.752 Mcyc/sig, ratio 5.25x
+rep 13: official 8.749 Mcyc/sig, batch 1.803 Mcyc/sig, ratio 4.85x
+rep 14: official 8.919 Mcyc/sig, batch 1.759 Mcyc/sig, ratio 5.07x
+best: official 8.689, batch 1.668 Mcyc/sig -> 5.21x
+== profile of the batch verifier
+decode + prechecks (scalar)                0.003 Mcyc/sig   0.2%
+basis E_pk (8-lane)                        0.059 Mcyc/sig   3.4%
+ladder + 1D chain (8-lane)                 0.148 Mcyc/sig   8.5%
+normalize E_chall (scalar)                 0.008 Mcyc/sig   0.4%
+bases E_chall, E_aux (8-lane)              0.082 Mcyc/sig   4.7%
+bi-scalar + kernel + gluing prep (scalar)  0.320 Mcyc/sig  18.4%
+gluing ladders (8-lane)                    0.205 Mcyc/sig  11.7%
+rest of gluing + setup (scalar)            0.027 Mcyc/sig   1.5%
+195 generic steps (8-lane)                 0.881 Mcyc/sig  50.5%
+splitting + hash (scalar)                  0.011 Mcyc/sig   0.7%
+total 1.743 Mcyc/sig
+  traces 0.013 | bisc8 x2 0.307 | ec_mul fallback + checks 0.000 | gluing prep (normalise, 1 inversion) 0.000 | copies etc 0.000 Mcyc/sig
+  gluing_compute 0.000 | generic setup 0.000 | splitting 0.003 | hash 0.003 Mcyc/sig

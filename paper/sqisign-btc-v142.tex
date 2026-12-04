@@ -1,0 +1,1531 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{makecell}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{xurl}
+\usepackage{float}
+\usepackage{listings}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{hyperref}
+\setlength{\emergencystretch}{3em}
+
+% ── Theorem environments ───────────────────────────────────────────────────────
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\newtheorem{observation}[theorem]{Observation}
+\newtheorem{requirement}[theorem]{Requirement}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% ── Custom commands ────────────────────────────────────────────────────────────
+\renewcommand{\Pr}{\mathrm{Pr}}
+\newcommand{\SQIsign}{\textsf{SQIsign}}
+\newcommand{\DMDC}{\textsf{DMDC}}
+\newcommand{\HDMDC}{\textsf{H-DMDC}}
+\newcommand{\opsqi}{\texttt{OP\_SQISIGN}}
+\newcommand{\Adv}{\mathrm{Adv}}
+\newcommand{\Canon}{\mathsf{Canon}}
+% Date the note on the encoding variants (Section 7) was sent to the SQIsign team.
+% Leave empty while the note is unsent (the text then says the disclosure is pending); e.g. \def\disclosuredate{December 5, 2026} once sent.
+\def\disclosuredate{December 4, 2026}
+
+\hypersetup{
+  colorlinks=true, linkcolor=blue!70!black,
+  citecolor=green!50!black, urlcolor=blue!80!black,
+  pdftitle={SQIsign in Bitcoin: A Field Evaluation on Round 3, with Public Key Derivation},
+  pdfauthor={Javier Mateos}
+}
+\lstset{basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single, tabsize=2}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt}
+
+\begin{document}
+
+\title{%
+  \textbf{SQIsign in Bitcoin:}\\ \textbf{A Field Evaluation on Round~3,}\\ \textbf{with Public Key Derivation}
+}
+\author{Javier Mateos\thanks{Correspondence: \texttt{javierpmateos@gmail.com}}}
+\date{Working Paper v1.4.2 --- December 2026}
+\maketitle
+
+\begin{abstract}
+\noindent
+\SQIsign{} has the smallest public key plus signature of the NIST Round-3 additional signature candidates
+(83\,+\,200 bytes at NIST-I), but slow verification, non-constant-time signing and an assumption whose
+concrete hardness moved in 2026. Measuring the official Round-3 code throughout, we specify \opsqi{}, a
+\texttt{CHECKSIGVERIFY}-type tapscript opcode for P2MR leaves of depth at least one with a mandatory hash-based
+backup leaf, and a per-block budget of 500 verifications counted statically from revealed leaves; charging it
+during execution makes nodes with and without a script cache disagree. Verification takes 3.17\,ms on one x86
+core (108--124 BIP-340 verifications) and a two-leaf spend weighs 701\,WU. Round-3 signatures are malleable by
+third parties, and the specification states that \SQIsign{} cannot achieve strong unforgeability, so \opsqi{}
+cannot be activated with Round-3 \SQIsign{} as specified; ECLIPSE, a strongly unforgeable variant, would cost
+about 2.9 times the verification time with the deterministic primality test consensus needs (cited). We prove hedged deterministic signing EUF-CMA and implement public
+key derivation. Pricing CPU in weight would make \SQIsign{} spends 5.5--6.5$\times$ heavier than stateful
+SHRINCS. Verifying eight signatures at once with AVX-512 IFMA is 5.1$\times$ faster per signature, and agrees
+with the reference verifier on all inputs tested.
+\end{abstract}
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Introduction}
+\label{sec:intro}
+
+Bitcoin's Schnorr and ECDSA signatures are broken by Shor's algorithm~\cite{shor94}. Resource estimates
+for attacking 256-bit elliptic curves keep falling~\cite{webber2022,gidney2025,dallaire2025}; on timing,
+the experts surveyed by the Global Risk Institute in 2024 put the probability of a cryptographically relevant
+quantum computer within a decade at about 34\% in the optimistic reading~\cite{gri2024}. For Bitcoin the
+question is not only \emph{which} post-quantum signature to adopt, but how a candidate behaves under the
+protocol's constraints: block weight, worst-case validation time, witness malleability, and wallets on
+constrained hardware.
+
+\SQIsign{} is the most compact candidate: in Round~3, $|pk|+|\sigma| = 83+200 = 283$~bytes at
+NIST-I~\cite{sqisign3}. Its costs are slow signing, comparatively slow verification, a signing procedure that
+is hard to make constant-time, and a security assumption whose concrete hardness moved in 2026. It is one of nine
+candidates in the third round of NIST's additional-signatures process, which NIST expects to last about two
+years~\cite{nist2026r3news}; candidacy is not selection, and nothing here is endorsed by NIST.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item \textbf{Opcode and output design (\S\ref{sec:spec}).} \opsqi{} as a \texttt{CHECKSIGVERIFY}-type
+    opcode on an unassigned \texttt{OP\_SUCCESS}$x$; leaf \texttt{<pk> OP\_SQISIGN} in P2MR outputs of depth
+    $\ge 1$ with a hash-based backup leaf; a statically counted per-block budget with explicit rules for
+    the consensus edge cases.
+  \item \textbf{Hedged deterministic signing (\S\ref{sec:hdmdc}).} \HDMDC{} and a reduction to the EUF-CMA
+    security of \SQIsign{}, validated on the real implementation.
+  \item \textbf{Field evaluation (\S\ref{sec:eval}).} Benchmarks, real witness weights, a same-machine
+    comparison with BIP-340, the validation budget derived from it, a block validator with a script cache, a
+    stage profile of verification and the cost of rejecting invalid signatures.
+  \item \textbf{Malleability (\S\ref{sec:malleability}).} At least 31 key-free alternative encodings per
+    signature, and the consequence of the specification's statement that \SQIsign{} is not strongly
+    unforgeable: \opsqi{} cannot be activated with Round-3 \SQIsign{} as specified. An estimate of the
+    strongly unforgeable alternative ECLIPSE from its published figures, including the deterministic primality
+    test that consensus would need (\S\ref{sec:eclipse}).
+  \item \textbf{Pricing (\S\ref{sec:pricing}).} What charging verification in weight would cost, what holding
+    the budget costs, and the alternatives that price CPU outside weight.
+  \item \textbf{Public key derivation (\S\ref{sec:derivation}, \S\ref{sec:eval-hd}).} The idea is not
+    ours~\cite{conduition2026isogenies,basso2026swrk}; we implement and measure a shortcut on the unmodified
+    Round-3 code.
+  \item \textbf{Vectorized verification (\S\ref{sec:batch}).} A complete 8-lane AVX-512 IFMA verifier for Round~3,
+    5.1$\times$ faster per signature than the reference code and in agreement with it on valid and corrupted
+    inputs, with a worst-case bound checker for its lazy arithmetic. Along the way, two changes to the reference
+    verifier that need no SIMD: a 128-bit challenge ladder ($\approx$4.5\% of a verification) and skipping the
+    inversion of $C = 1$ when hashing.
+\end{enumerate}
+
+\paragraph{Scope.} We do not argue for activation. \SQIsign{} is in a two-year Round~3, its parameters may
+change again, it is not strongly unforgeable, and the Bitcoin community's near-term path favours hash-based
+signatures~\cite{checkshrincs26,shrincsbip26}. The goal is to make \SQIsign{} \emph{evaluable} for Bitcoin
+with real numbers and a design that is safe to review.
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Background}
+\label{sec:background}
+
+\subsection{SQIsign Round 3}
+
+\SQIsign{} is a Fiat--Shamir signature from a $\Sigma$-protocol proving knowledge of the endomorphism ring of
+the public curve $E_{pk}$~\cite{sqisign3}. Signing samples a random commitment curve $E_{com}$ (not part of
+the signature), computes the $\lambda$-bit challenge $chl = H(pk, E_{com}, m)$, and represents the response
+isogeny $\varphi_{rsp}: E_{chl} \to E_{com}$ through a two-dimensional isogeny with an auxiliary curve
+$E_{aux}$. The NIST-I signature encodes $E_{aux}$ (82~bytes), a $2\times2$ basis-change matrix (four 25-byte
+entries), $chl$ (16~bytes) and two hint bytes: 200~bytes~\cite{sqisign3,sqisignrepo}. The verifier
+recomputes $E_{chl}$ from $(pk, chl)$, evaluates the 2D isogeny to recover $E'_{com}$, and checks
+$H(pk, E'_{com}, m) = chl$. All randomness of a signing call derives from one 48-byte seed, and the
+specification notes that Round~3's canonical lattice reductions make signatures reproducible from it,
+``enabling the possibility of deterministic signatures''~\cite{sqisign3}. The specification also states that
+\SQIsign{} ``cannot achieve strong unforgeability''~\cite[\S8.4.2]{sqisign3}; we return to this in
+\S\ref{sec:malleability}.
+
+\paragraph{Attacks and proofs.} Wesolowski computes endomorphism rings in time and memory
+$p^{1/3+o(1)}$ under a heuristic on smooth integers~\cite{wes26}; Delgado removed the heuristic~\cite{uncond13}, and
+Udovenko independently gave an unconditional algorithm in time $p^{2/5+o(1)}$~\cite{udo26}. Round~3 enlarged parameters in
+response, and a concrete-cost study finds the new attack no better than the previous low-memory algorithm over
+practical memory ranges~\cite{mamah26}. Round-2 \SQIsign{} is EUF-CMA in the ROM~\cite{abd25} and in the
+AIM+QROM~\cite{abr25}; Round~3 changed the response distribution, so those proofs do not transfer verbatim.
+Our results are stated relative to \SQIsign's EUF-CMA security in whatever model it holds.
+
+\subsection{Bitcoin context}
+\label{sec:btc-bg}
+
+\paragraph{Tapscript.} BIP-341/342 define Taproot and tapscript~\cite{bip341,bip342}. A tapscript must
+finish with exactly one true stack element. Before execution, BIP-342 decodes the script: if it meets any
+opcode numbered 80, 98, 126--129, 131--134, 137--138, 141--142, 149--153 or 187--254 (\texttt{OP\_SUCCESS}$x$),
+validation succeeds, ``even if later bytes in the tapscript would fail to decode''; if a push extends past the
+end first, validation fails~\cite{bip342}. Public keys of size neither 0 nor 32 are of an unknown type and
+their signature checks succeed, an upgrade path for new key types. The signature message carries a
+\texttt{key\_version} byte, 0x00 for BIP-340 keys~\cite{bip342}; BIP-118 uses 0x01~\cite{bip118}. Each
+signature check consumes 50 units of a per-input budget of $50+|\text{witness}|$. Legacy and SegWit~v0 scripts
+are instead limited by a static block-wide sigop count.
+
+\paragraph{P2MR.} BIP-360 (Draft, v0.12.1) defines P2MR, a SegWit~v2 output whose 32-byte program is the
+Merkle root of a script tree, with no internal key and no key path~\cite{bip360draft}. Leaves are hashed with
+the BIP-341 tags; the control block is $1+32m$ bytes, $0 \le m \le 128$, and its first byte carries the leaf
+version with the low bit set to 1. Leaves of version \texttt{0xc0} execute under BIP-342. Since v0.12.0,
+``script trees of depth 0 --- those with a single leaf script --- are considered anyone-can-spend in P2MR'':
+the validation rule is ``If $m = 0$, succeed immediately'', so a single-leaf output never executes its
+script~\cite{bip360draft}. Every \SQIsign{} output in this paper therefore has depth at least one; the
+minimal one is the \SQIsign{} leaf with the backup leaf as its sibling.
+
+\paragraph{P2TR and quantum attackers.} A P2TR output keeps a key path. A NUMS internal key does not help:
+Shor recovers the discrete logarithm of the tweaked output key $Q$ itself and spends through the key path.
+Script leaves in P2TR outputs are post-quantum only after a separate soft fork disables key-path spends,
+which is the script-path-only strategy of~\cite{ruffing2025}. Taproot commitments themselves are post-quantum
+binding~\cite{ruffing2025}.
+
+\paragraph{Hash-based alternatives.} SHRINCS is proposed with 48-byte public keys and stateful signatures from
+548~bytes~\cite{shrincsbip26}; an \texttt{OP\_CHECKSHRINCS} sketch exists~\cite{checkshrincs26}.
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Threat Model}
+\label{sec:threat}
+
+We consider (a) a quantum adversary running Shor against secp256k1 keys exposed on chain or in the mempool;
+(b) classical or quantum attacks on \SQIsign{} through the endomorphism ring problem; (c) network adversaries
+who observe, delay and \emph{re-encode} transactions without holding keys (witness malleability: the
+\texttt{txid} is unchanged under SegWit, the \texttt{wtxid} is not, which matters for relay, package
+acceptance and protocols that track witness hashes); (d) attackers who flood blocks or peers with
+expensive-to-verify inputs; and (e) physical attacks on signing devices (timing, power, faults).
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Specification}
+\label{sec:spec}
+
+\subsection{\opsqi}
+\label{sec:opcode}
+
+\paragraph{Opcode number.} We use \texttt{OP\_SUCCESS208} (\texttt{0xd0}). Version~1.0 used
+\texttt{0xbb}, which BIP-443 assigns to \texttt{OP\_CHECKCONTRACTVERIFY}~\cite{bip443} (and the closed BIP-345
+to \texttt{OP\_VAULT}~\cite{bip345}). As of November 28, 2026, the BIPs that assign tapscript
+\texttt{OP\_SUCCESS}$x$ values are: BIP-347 \texttt{OP\_CAT}, 126~\cite{bip347}; BIP-443, 0xbb; BIP-345
+(closed), 0xbb and 0xbc; BIP-346 \texttt{OP\_TXHASH}, 0xbd~\cite{bip346}; BIP-449 \texttt{OP\_TWEAKADD},
+0xbe, tentatively~\cite{bip449}; BIP-349 \texttt{OP\_INTERNALKEY}, 0xcb~\cite{bip349}; BIP-348
+\texttt{OP\_CHECKSIGFROMSTACK}, 0xcc~\cite{bip348}; BIP-442 \texttt{OP\_PAIRCOMMIT}, 0xcd~\cite{bip442};
+BIP-446 \texttt{OP\_TEMPLATEHASH}, 0xce~\cite{bip446}. BIP-441 uses a new leaf version
+instead~\cite{bip441}. No BIP claims 0xbf, 0xc0--0xca, 0xcf or 0xd0--0xfe; 0xd0 is a placeholder to be
+coordinated with the BIP editors.
+
+\begin{definition}[\opsqi{}]\label{def:opsqi}
+Redefine \texttt{OP\_SUCCESS208} (\texttt{0xd0}) in tapscript (leaf version \texttt{0xc0}) by soft fork.
+Execution:
+\begin{enumerate}
+  \item Fail if fewer than two stack elements. Pop $pk$ (top) and $sig$ (second).
+  \item If $|pk| \neq 83$, fail.
+  \item If $|sig| = 0$, fail.
+  \item If $|sig| = 200$, $hashtype = \texttt{SIGHASH\_DEFAULT}$; if $|sig| = 201$, $hashtype$ is the last
+    byte, which must be a valid BIP-341 hash type other than \texttt{0x00}; otherwise fail. Let $\sigma$ be
+    the first 200 bytes.
+  \item If \opsqi{} has already been executed while evaluating the same input, fail.
+  \item Decrement the input's BIP-342 validation weight budget by 50, as for a signature opcode with a non-empty
+    signature; if the budget becomes negative, fail.
+  \item Compute $msg$ as the BIP-342 signature message for $hashtype$, with $\texttt{ext\_flag}=1$ and
+    $\texttt{key\_version} = \texttt{0x02}$. If \SQIsign{} verification of $(pk, \sigma, msg)$ accepts,
+    push \texttt{0x01}; otherwise fail.
+\end{enumerate}
+\end{definition}
+
+Step~6 charges \opsqi{} like one signature check against the per-input budget of BIP-342 ($50 +$ the witness
+size): a 325-byte \SQIsign{} witness gives a budget of 375, which covers it. The per-input budget is not where
+\SQIsign's CPU is bounded. A charge proportional to CPU ($\approx$5{,}400--6{,}200, i.e.\ 108--124 checks of 50)
+would exceed any \SQIsign{} witness, so the CPU bound is the per-block budget $Q$ of Definition~\ref{def:sqicost}.
+
+\opsqi{} is of \texttt{CHECKSIGVERIFY} type: it fails on an empty or invalid signature and pushes 1 on
+success, so that \texttt{<pk> OP\_SQISIGN} leaves the single true element BIP-342 requires. It does not have
+\texttt{OP\_CHECKSIG} semantics, for three reasons. An empty signature cannot push false, because the static
+budget requires every counted input to verify (Definition~\ref{def:sqicost}(d)); the empty-signature branch of
+\texttt{OP\_CHECKSIG} serves multi-key leaves, which the one-opcode-per-leaf rule excludes. Unknown key
+lengths fail instead of succeeding, because a successful ``unknown key type'' would consume a budget unit with
+no verification; a new parameter set gets a new opcode or leaf version. And \texttt{key\_version} = 0x02 keeps
+\SQIsign{} signature messages distinct from those of BIP-340 keys (0x00) and of BIP-118 keys
+(0x01)~\cite{bip342,bip118}.
+
+The leaf script is
+\begin{equation}
+  \texttt{<pk:83 bytes> OP\_SQISIGN} \qquad (86\text{ bytes: }\texttt{0x4c 0x53}\ \|\ pk\ \|\ \texttt{0xd0}),
+\end{equation}
+and the witness carries the signature, the leaf and the control block. Version~0.9 used the bare leaf
+\texttt{OP\_SQISIGN} with $pk$ in the witness: an empty final stack fails BIP-342 for everyone, and any
+variant that leaves true (\texttt{OP\_SQISIGN OP\_1}) commits to no key and accepts an attacker's own key and
+signature. We verified both defects, and that \texttt{<pk> OP\_SQISIGN} rejects a foreign key and a tampered
+signature, with a tapscript evaluator calling the real verifier (\texttt{btc\_witness.py}).
+
+\subsection{The block budget}
+\label{sec:budgetdef}
+
+\begin{definition}[Static \SQIsign{} cost]\label{def:sqicost}
+For every input that executes a tapscript leaf of version \texttt{0xc0} (a P2TR script-path spend, or a P2MR
+spend with $m \ge 1$), decode the revealed leaf into opcodes; bytes inside data pushes, including push
+lengths, are data, not opcodes.
+\begin{enumerate}[label=(\alph*)]
+  \item A leaf containing more than one \opsqi{} opcode is invalid.
+  \item The input's cost is 1 if its leaf contains \opsqi{} and 0 otherwise, whether or not the branch holding
+    \opsqi{} is executed.
+  \item A block is invalid if the sum of its inputs' costs exceeds $Q$ (\S\ref{sec:budget}).
+  \item An input whose leaf contains \opsqi{} is valid only if \opsqi{} was executed, with a signature that
+    verified, by the end of the script.
+\end{enumerate}
+Edge cases:
+\begin{enumerate}[label=(\roman*)]
+  \item \emph{Decoding.} The leaf is decoded left to right up to the first push that extends past the end;
+    ``contains'' refers to that decoded prefix. A leaf whose prefix contains \opsqi{} and that does not
+    decode completely is invalid.
+  \item \emph{Other \texttt{OP\_SUCCESS}$x$.} If the BIP-342 pre-scan of the leaf meets a still-unassigned
+    \texttt{OP\_SUCCESS}$x$, the script succeeds unconditionally, as in BIP-342, and the leaf is outside this
+    definition: its cost is 0, and (a), (d) and~(i) do not apply. Nothing is verified, so nothing is counted.
+  \item \emph{P2MR depth 0.} A depth-0 P2MR leaf is not executed (BIP-360) and costs 0. This soft fork does
+    not redefine depth-0 trees.
+  \item \emph{assumevalid.} (a)--(c), (i) and the pre-scan of (ii) are block rules and are checked for every block, including
+    blocks whose scripts are skipped under \texttt{assumevalid}, as the sigop limit is. They need only the
+    revealed leaves and control blocks. Item~(d) is part of script validation and is skipped with it.
+  \item \emph{Signature message.} \texttt{key\_version} = 0x02 (Definition~\ref{def:opsqi}, step~7).
+\end{enumerate}
+\end{definition}
+
+Items (a)--(c), (i) and the pre-scan of (ii) depend only on the block's bytes and the spent outputs, and (d) only on the
+transaction, so none of them can be changed by script caching (\S\ref{sec:static}). Each edge rule closes a
+divergence. For (i), a counter that stops at the decoding failure and one that skips it would disagree. For
+(ii), the pre-scan is part of the leaf's bytes, so the exemption is as static as the count. Two other choices
+were rejected. Giving (d) precedence over \texttt{OP\_SUCCESS}$x$, or forbidding \opsqi{} next to an unassigned
+\texttt{OP\_SUCCESS}$x$, would make every such leaf invalid forever: a later soft fork could never make it valid
+again. Counting the unit without verifying anything, as v1.4.1 did, let a unit be consumed with no key and no
+signature: the 2-byte leaf \texttt{OP\_SUCCESS209 OP\_SQISIGN} spends for 416\,WU at P2MR depth~1, against
+701\,WU for a real spend, and 500 of them in one transaction take 25{,}306\,vB instead of 60{,}931\,vB
+(\texttt{success\_rule.txt}). Such spends are non-standard, but a miner, or anyone who pays one directly,
+can include them, so the floor of \S\ref{sec:pricing} did not hold. With cost~0, a unit is consumed only by an
+executed \opsqi{} whose signature verifies, by~(d). A future soft fork that assigns the opcode can count and
+verify these leaves; that only makes rules stricter. For (iii), redefining
+depth-0 trees would preempt the soft forks BIP-360 reserves them for. Since a depth-0 leaf never runs, it
+consumes no CPU and no unit. For (iv), a count skipped under \texttt{assumevalid} would accept blocks that
+fully validating nodes reject. Step~5 of Definition~\ref{def:opsqi} is implied by (a), because Script has no
+loops; we keep it as an explicit check.
+
+\begin{requirement}[Strong unforgeability of the encoded scheme]\label{req:suf}
+\opsqi{} may only be activated for a scheme that is SUF-CMA \emph{as encoded}: no efficient adversary with a
+signing oracle for $pk$ can output a pair $(m^*, \sigma^*)$ that verifies under $pk$ and is not one of the
+pairs $(m_i, \sigma_i)$ returned by the oracle, where $\sigma^*$ is compared as the encoded byte string. BIP-340 signatures have this property. Round-3 \SQIsign{} does not: its
+specification says so~\cite[\S8.4.2]{sqisign3}, and \S\ref{sec:malleability} gives key-free constructions.
+A canonical encoding of the basis-change matrix is necessary but not sufficient~\cite{ray26aux}.
+\end{requirement}
+
+\paragraph{Alternatives not adopted.} \emph{Static cost without~(d).} Then the 5-byte leaf \texttt{OP\_0
+OP\_IF OP\_SQISIGN OP\_ENDIF OP\_1} consumes a unit with no signature; in a depth-1 P2MR output its spend
+weighs 419\,WU (105\,vB) instead of 701\,WU, and occupying the whole budget takes 25{,}681--52{,}500\,vB per
+block instead of 60{,}931--88{,}000\,vB, 1.7--2.4$\times$ cheaper (\texttt{econ.txt}). Item~(d) closes this
+at the price of forbidding \opsqi{} in a branch that is not taken. \emph{Declared cost in the annex.} An input
+could declare its cost in the BIP-341 annex~\cite{bip341}; this is also static and cache-safe and would
+extend to costs other than 0 or 1, but needs an annex format. \emph{Multi-key leaves.} A leaf names one
+\SQIsign{} key. A 1-of-$n$ policy uses $n$ leaves. A $k$-of-$n$ policy with $k>1$ needs $k$ inputs or a
+threshold scheme producing one \SQIsign{} signature, which does not exist for Round~3.
+
+\subsection{Outputs}
+\label{sec:outputs}
+
+We recommend P2MR outputs of depth at least one, with the \SQIsign{} leaf and a hash-based backup leaf
+(SHRINCS or SLH-DSA). The backup leaf is mandatory as wallet policy, not by consensus: P2MR at depth~1
+commits to a second leaf but cannot check what it contains, so the requirement belongs in wallet profiles and
+descriptors. The 2026 attacks show that the concrete hardness of
+\SQIsign's assumption can move~\cite{wes26,udo26,uncond13}, and in the everyday/backup
+framework~\cite{heilman2026ml} the backup exists for that case. P2TR outputs with a \SQIsign{} leaf are a
+pre-quantum or transitional option only. Their key path stays open to Shor whatever the internal key, and
+they become post-quantum only after a separate soft fork that disables key-path
+spends~\cite{ruffing2025}.
+
+\subsection{Key derivation}
+\label{sec:derivation}
+
+\paragraph{Hardened derivation.} From a 64-byte master seed $s$ and a derivation path $\pi$:
+\begin{align*}
+  seed_{kg} &= \mathrm{HKDF}(s,\ \texttt{"sqisign-btc/kg/"}\|\pi,\ 48),\\
+  k_{sig}   &= \mathrm{HKDF}(s,\ \texttt{"sqisign-btc/dmdc/"}\|\pi,\ 32),
+\end{align*}
+where $seed_{kg}$ is passed to $\SQIsign.\mathsf{KeyGen}$ and $k_{sig}$ keys the signing-seed PRF of
+\S\ref{sec:hdmdc}~\cite{rfc5869}.
+
+\paragraph{Public derivation.} \SQIsign{} keys can be re-randomized along an isogeny whose kernel is derived
+from public data~\cite{conduition2026isogenies,basso2026swrk}. Round~3 already contains the needed walk: given
+$pk = (E_{pk}, hint)$ and a 128-bit scalar $c$, the verifier computes $E_{chl} = E_{pk}/\langle P + [c]Q
+\rangle$, with $(P,Q)$ the canonical basis of $E_{pk}[2^{130}]$ recovered from the hint, and normalizes it.
+For every 128-bit $c$ the kernel generator has the full order $2^{130}$ (the coefficient of $P$ is 1), and the
+verifier accepts any 16-byte challenge value, so every $c$ is a valid challenge scalar. The signer already
+computes the ideal $I_{sk}\cdot I_c$ of $E_0 \to E_{pk} \to E_{chl}$.
+
+\begin{definition}[Public child derivation, shortcut]\label{def:ckd}
+For an extended public key $(pk, cc)$ with a 32-byte chain code, let $I = \mathrm{HMAC\text{-}SHA512}(cc,\ pk
+\,\|\, \mathrm{ser}_{32}(i))$, $t = I_{[0,16)}$ and $cc_i = I_{[32,64)}$; bytes $I_{[16,32)}$ are discarded.
+$\mathsf{CKDpub}$: compute $E_i = E_{pk}/\langle P + [t]Q\rangle$ as the verifier computes $E_{chl}$, and
+output $pk_i = (E_i, hint_i)$ and $cc_i$. $\mathsf{CKDpriv}$: compute $I_{sk}\cdot I_t$ as in signing, replace
+it by an equivalent ideal of prime norm, apply ideal-to-isogeny and finish as in $\mathsf{KeyGen}$. The child's
+signing-seed key is $k_{sig,i} = \mathrm{HKDF}(s,\ \texttt{"sqisign-btc/dmdc/"}\|\pi\|i,\ 32)$, derived by the
+signer from the master seed and the full path, independently of the public walk.
+\end{definition}
+
+\paragraph{Caveats.} (i) As in BIP32, a child secret key together with the extended public key reveals the
+parent secret key. (ii) Siblings are linked by a $2$-power isogeny of length about 260, so linking them
+without the chain code is a meet-in-the-middle search of about $2^{130}$ steps, but linking a child to a
+\emph{known} parent curve costs only about $2^{65}$; the parent key must never appear on chain. (iii) We have
+no proof of unforgeability under related keys or of unlinkability for this shortcut, and
+Theorem~\ref{thm:hdmdc} does not cover related-key attacks. Basso et al.\ prove both for their
+construction~\cite{basso2026swrk}, and a deployment requires their construction rather than this shortcut.
+(iv) \emph{No domain separation from challenges.} $\mathsf{CKDpub}$ uses the same map as the verifier's
+challenge: $E_i$ equals the $E_{chl}$ of any signature by the parent whose challenge is $t$. Exploiting this
+needs a signing challenge to hit a specific 128-bit value, which we consider infeasible, but a deployment should
+separate the two maps. One option is to derive children from kernels $\langle [2t']P + Q \rangle$, which as cyclic
+subgroups of order $2^{f}$ never equal a challenge kernel $\langle P + [c]Q\rangle$. We have not implemented it.
+ECLIPSE builds randomisable keys with the key kept in the hash and domain-separated derivation strings
+(\texttt{ECLIPSE-rk-path-v1}, \texttt{eclipse-hd})~\cite[\S9]{ray26eclipse}, a cleaner basis for derivation; its
+strong unforgeability under derived keys is sketched there, not proved. (v) Hash-based schemes have no analogue of
+$\mathsf{CKDpub}$~\cite{kudinov2025}, but a wallet can export a
+batch of pre-generated public keys to a watch-only device. Lattice-based public derivation exists with larger
+keys~\cite{latticehd2026}.
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Hedged Deterministic Signing (\HDMDC)}
+\label{sec:hdmdc}
+
+Reusing the commitment for two messages yields two accepting transcripts with the same $E_{com}$ and
+different challenges, the input to the special-soundness extractor. On the real implementation, one seed and
+two messages give the same $E_{com}$, two valid signatures and different challenges (\S\ref{sec:eval-dmdc}).
+Because a Round-3 signing call is a deterministic function of one 48-byte seed, the seed can be derived
+instead of drawn. This is the approach of RFC~6979 for (EC)DSA~\cite{rfc6979} and of BIP-340's synthetic
+nonces, whose auxiliary randomness ``should be set to fresh randomness generated at signing
+time''~\cite{bip340}. Its fault behaviour is analysed by Aranha et al.~\cite{aranha2020hedged}.
+
+\begin{definition}[\HDMDC{}]\label{def:hdmdc}
+Let
+\[
+  F_k(x) = \mathrm{HKDF\text{-}Expand}\bigl(\mathrm{HMAC\text{-}SHA256}(k, x),\ \texttt{"sqisign-sign-seed"},\ 48\bigr),
+\]
+and let $\langle m, r\rangle$ be an injective encoding of a message and an optional randomness string
+$r \in \{\varepsilon\} \cup \{0,1\}^{256}$, for instance $\mathrm{ser}_{64}(|m|)\|m\|\mathrm{ser}_8(|r|)\|r$.
+To sign $m$ under $(sk, pk)$ with key $k_{sig}$:
+\[
+  seed \leftarrow F_{k_{sig}}\bigl(\texttt{"sqisign-btc-v1/hdmdc"} \,\|\, pk \,\|\, \langle m, r\rangle\bigr),
+  \qquad \sigma \leftarrow \SQIsign.\mathsf{Sign}(sk, m, seed).
+\]
+\DMDC{} fixes $r = \varepsilon$; \HDMDC{} (the default) draws $r$ fresh. In Bitcoin $m$ is the 32-byte
+signature message and $|pk| = 83$, so plain concatenation $m\|r$ is already injective (the total length
+determines whether $r$ is present). This is what the kit implements.
+\end{definition}
+
+\begin{assumption}\label{ass:prf}
+$F$ is a PRF, and so is $\mathrm{HKDF}(s,\cdot)$ when keys are derived as in \S\ref{sec:derivation}.
+\end{assumption}
+
+\begin{theorem}[\HDMDC{} is EUF-CMA]\label{thm:hdmdc}
+Let $\mathcal{A}$ be an EUF-CMA adversary against \HDMDC-\SQIsign{} making $q_s$ signing queries, each with an
+$r$ of its choice (covering deterministic mode and arbitrarily bad randomness). Then there exist
+$\mathcal{B}, \mathcal{D}, \mathcal{D}'$ with
+\[
+  \Adv^{\mathrm{euf\text{-}cma}}_{\HDMDC}(\mathcal{A}) \le
+  \Adv^{\mathrm{euf\text{-}cma}}_{\SQIsign}(\mathcal{B}) + \Adv^{\mathrm{prf}}_{F}(\mathcal{D})
+  + \delta\cdot\Adv^{\mathrm{prf}}_{\mathrm{HKDF}}(\mathcal{D}'),
+\]
+where $\delta = 1$ if $seed_{kg}$ and $k_{sig}$ are derived from a common master seed (\S\ref{sec:derivation})
+and $\delta = 0$ if $k_{sig}$ is sampled independently. $\mathcal{B}$ makes at most $q_s$ signing queries in
+the same model (ROM, QROM, AIM) as the \SQIsign{} proof it relies on, $\mathcal{D}$ makes at most $q_s$
+classical queries, and all run in time close to $\mathcal{A}$'s.
+\end{theorem}
+
+\begin{proof}
+$G_0$ is the real experiment. If $\delta = 1$, $G_1$ replaces $\mathrm{HKDF}(s,\cdot)$ by a random function,
+so that $seed_{kg}$ and $k_{sig}$ are independent and uniform; a distinguisher that runs $\mathcal{A}$ and
+derives everything else from the oracle's outputs is $\mathcal{D}'$. $G_2$ replaces $F_{k_{sig}}$ by a
+random function $R$. Since $k_{sig}$ is now independent of $sk$ and appears nowhere else, a distinguisher
+that simulates $G_1$ with $sk$ gives $|\Pr[G_1]-\Pr[G_2]| \le \Adv^{\mathrm{prf}}_F(\mathcal{D})$. $F$ is
+queried classically, so no quantum-access assumption is needed even for a quantum $\mathcal{A}$. In $G_2$ the
+seed for query $(m_i, r_i)$ is $R(\texttt{dom}\|pk\|\langle m_i, r_i\rangle)$. Because $pk$ has fixed length
+and $\langle\cdot,\cdot\rangle$ is injective, distinct pairs give distinct inputs to $R$, hence independent
+uniform seeds; repeated pairs give the same seed. $\mathcal{B}$ answers a new pair with one query to its
+\SQIsign{} signing oracle, which uses a fresh uniform seed, and a repeated pair from a table. The simulation is
+perfect, and a forgery on a message never queried to \HDMDC{} was never queried to the oracle.
+\end{proof}
+
+Without injectivity the theorem is false: with plain concatenation and variable-length messages, the
+queries $(m\|x, \varepsilon)$ and $(m, x)$ yield the same seed for different messages, which is commitment
+reuse. Version~0.9's birthday term, defined over a hash output read as a $j$-invariant, referred to an object
+that hashing cannot produce and is removed.
+
+\paragraph{Determinism, hedging and auditing.} Deterministic mode gives reproducible signatures, and a second
+device holding the same $(sk, k_{sig})$ can recompute and compare every signature byte by byte, which closes
+the subliminal channel through which a malicious device could leak key bits by choosing its
+randomness~\cite{simmons84,youngyung96,ams15}. It is exposed to fault attacks that exploit repeated identical
+computations. Hedged mode resists those when the RNG works and degrades to deterministic mode, still covered by
+Theorem~\ref{thm:hdmdc}, when it does not; but it reopens the subliminal channel, exactly as standard
+randomized \SQIsign{} has it. The fault attack of Lee et al.\ targets the commitment's ideal generator and
+applies to both modes~\cite{lee2024fault}. Anti-exfiltration protocols for Schnorr do not carry over:
+$E_{com}$ is not transmitted and admits no public tweak analogous to $R + tG$ (\S\ref{sec:discussion}).
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Field Evaluation}
+\label{sec:eval}
+
+\subsection{Setup}
+
+We built the Round-3 reference implementation at tag \texttt{nist-v3} (commit \texttt{6d017708})
+\cite{sqisignrepo} with \texttt{SQISIGN\_BUILD\_TYPE=broadwell} and \texttt{CMAKE\_BUILD\_TYPE=Release},
+GCC~13.3, on a cloud VM with 2~vCPUs of an Intel Xeon (TSC 2.7\,GHz), Linux~6.18. The broadwell build uses
+scalar x86-64 assembly with BMI2 (\texttt{mulx}) and ADX (\texttt{adcx}, \texttt{adox}) for field arithmetic
+and no AVX or AVX-512 instructions. All level-I tests, including the official KATs, pass. A 31-line patch lets
+the caller supply the 48-byte signing seed and times the commitment; it does not touch verification, and with
+the hook unused the KATs are byte-identical. Timings are medians with interquartile range. Cycle counts use the
+TSC at nominal frequency and are not directly comparable with the turbo-enabled counts in~\cite{sqisign3}.
+
+The profile and rejection measurements (\S\ref{sec:vprof}) and the block validator (\S\ref{sec:static}) ran
+on a second machine: an AMD Ryzen~7 7435HS laptop under WSL2 (Linux~6.6), same commit, flags and compiler.
+A second patch reads the TSC at the six stage boundaries of \texttt{protocols\_verify()}; it changes no check
+or return value, and all 13 non-constant-time \texttt{p324\_3} tests pass with it. On that machine a valid
+verification takes 2.47$\times$ as long as on the VM, so we compare only measurements taken on the same
+machine.
+
+\subsection{Performance}
+\label{sec:eval-perf}
+
+\begin{table}[H]
+\centering
+\caption{SQIsign Round 3, NIST-I, VM (single core pinned, $n=300$) and official figures.}
+\label{tab:perf}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & KeyGen & Sign & Verify \\
+\midrule
+This work, median (ms)                 & 8.73 & 25.08 & 3.17 \\
+This work, IQR (ms)                    & [8.23, 9.58] & [23.74, 27.07] & [3.14, 3.25] \\
+This work (Mcycles, TSC @ 2.7\,GHz)    & 23.6 & 67.7 & 8.57 \\
+\midrule
+Official, Raptor Lake, optimized (Mcycles)~\cite{sqisignweb} & 32.2 & 93.9 & 12.1 \\
+Official, Cortex-A76, optimized (Mcycles)~\cite{sqisignweb}  & 114.4 & 326.8 & 50.1 \\
+Official, Cortex-M4, optimized (Mcycles)~\cite{sqisignweb}   & 379.6 & 1233.3 & 148.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Our timings agree with the specification's 27.6\,ms signing and 3.6\,ms verification on an
+i7-13700K~\cite{sqisign3}. Verification is $2.1\times$ slower than the 1.5\,ms v0.9 assumed. The commitment is
+$28.6\%$ of signing (IQR $[26.6, 30.0]\%$), about 7\,ms, so precomputing it, as v0.9's commitment pool did,
+saves little. On a Cortex-M4 at 168\,MHz the official cycle counts give about 7.3\,s per signature (optimized)
+and 11.0\,s (pure C), with an implementation that is not constant-time~\cite{sqisign3,sqisignweb}. The pqm4
+benchmark of SPHINCS$^+$-SHA2-128s-simple on the same core lists 7{,}658\,Mcycles per signature~\cite{pqm4},
+6.2$\times$ more than \SQIsign's 1{,}233\,Mcycles (45.6\,s at 168\,MHz, rescaled from pqm4's 24\,MHz
+measurement). Time is not the only obstacle for hardware wallets. Kim et al.~\cite{kim26power} report five
+side-channel vulnerabilities in the Round-3 signing procedure, with polynomial-time algebraic algorithms that
+recover the secret key from the leaked intermediate values, even from partial bits. They extract the leakage by
+power analysis of the \SQIsign{} source code. A hardware wallet signing with the reference code would be exposed
+to this class of attack until protected quaternion arithmetic exists, for instance the constant-time
+quaternion routines of~\cite{bassohe25ct}, although constant-time
+execution alone does not rule out value-dependent power leakage. We have read only the abstract (preprint) and have not reproduced the attack.
+
+\subsection{Witness weight}
+\label{sec:eval-weights}
+
+We serialized 1-input/1-output spends with real 83-byte keys and 200-byte signatures and computed BIP-141
+weight (Table~\ref{tab:weights}); the non-witness part is 94~bytes.
+
+\begin{table}[H]
+\centering
+\caption{Weight of a 1-in/1-out spend with real Round-3 bytes. ``+1 backup'' adds one 32-byte Merkle sibling.
+P2TR rows are pre-quantum: their key path is open to Shor. A depth-0 (single-leaf) P2MR output is
+anyone-can-spend under BIP-360 and is not a valid construction.}
+\label{tab:weights}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Construction & Witness (B) & Weight (WU) & vB & Tx per 4\,MWU \\
+\midrule
+Schnorr P2TR key path (baseline)                          &  68 & 444 & 111 & 9{,}009 \\
+\texttt{<pk> OP\_SQISIGN}, P2MR depth 1 (+1 backup)       & 325 & 701 & 176 & 5{,}706 \\
+\texttt{<pk> OP\_SQISIGN}, P2TR (pre-quantum)             & 325 & 701 & 176 & 5{,}706 \\
+\texttt{<pk> OP\_SQISIGN}, P2TR +1 backup (pre-quantum)   & 357 & 733 & 184 & 5{,}457 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The recommended output costs 701\,WU per spend, 1.58$\times$ a Schnorr key-path spend; a non-default sighash
+adds one byte. $|pk|+|\sigma|$ is 283~bytes against 596 for stateful SHRINCS (48\,+\,548)~\cite{shrincsbip26},
+about $2.1\times$ smaller, but SHRINCS verifies quickly and rests on hash functions alone. The evaluator also
+confirms the BIP-360 rule: a depth-0 output with leaf \texttt{<pk> OP\_SQISIGN} is spent with 200 zero bytes or
+no signature at all, whereas the depth-1 output rejects both and accepts only the owner's signature
+(\texttt{btc.txt}).
+
+\subsection{Hedged deterministic signing on the real implementation}
+\label{sec:eval-dmdc}
+
+We implemented Definition~\ref{def:hdmdc} with OpenSSL's HMAC-SHA256 and HKDF ($m$ a 32-byte message) and
+passed the result as the signing seed (Table~\ref{tab:dmdc}). Round-3 signing is a deterministic function of
+the seed with no hidden randomness, and \HDMDC{} adds no measurable cost.
+
+\begin{table}[H]
+\centering
+\caption{\DMDC{}/\HDMDC{} on SQIsign Round 3 ($n=200$ random messages).}
+\label{tab:dmdc}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Property & Result \\
+\midrule
+Two stateless signers, same key and message: identical signature and $E_{com}$ & 200/200 \\
+\DMDC{} signatures accepted by the unmodified verifier                         & 200/200 \\
+One-bit change in $m$, or different $k_{sig}$: different $E_{com}$             & 200/200 \\
+\HDMDC{} signatures verify / differ from \DMDC{}                                & 200/200 / 200/200 \\
+Mean signing time, \DMDC{} vs.\ randomized                                      & 26.06 vs.\ 26.04 ms \\
+Seed reused for two messages: same $E_{com}$, both valid, different $chl$      & reproduced \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Public key derivation on the real implementation}
+\label{sec:eval-hd}
+
+We appended $\mathsf{CKDpub}$ to the verification module (26 lines, reusing the verifier's challenge-isogeny
+routine) and $\mathsf{CKDpriv}$ to the signing module (66 lines). No existing code path changes, and all
+level-I tests and KATs still pass (Table~\ref{tab:hd}).
+
+\begin{table}[H]
+\centering
+\caption{Public child-key derivation on \SQIsign{} Round~3, NIST-I ($n=300$ tweaks under one parent, VM).}
+\label{tab:hd}
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Property & Result \\
+\midrule
+$\mathsf{CKDpub}$ and $\mathsf{CKDpriv}$ give the same 83-byte child key & 300/300 \\
+Child signature verifies under the publicly derived key & 300/300 \\
+Same signature rejected under the parent key & 300/300 \\
+Same signature rejected under a sibling key & 300/300 \\
+Depth-5 chain: routes agree and signatures verify & 5/5 \\
+\midrule
+$\mathsf{CKDpub}$ / $\mathsf{CKDpriv}$, median (IQR) & 0.709\,ms [0.698, 0.728] / 8.71\,ms [8.27, 9.58] \\
+Signing with a derived key, median     & 26.1\,ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+$\mathsf{CKDpub}$ costs about 22\% of one signature verification and $\mathsf{CKDpriv}$ about as much as key
+generation. A clean clone with only these 92 lines gave the same
+outcome (200/200 on every property), and so did the second machine (13/13 tests, 300/300 on every property,
+5/5 at depth~5). End to end, a watch-only wallet holding only an extended public key derived ten addresses,
+each a depth-1 P2MR output with leaf \texttt{<pk$_i$> OP\_SQISIGN} and a backup leaf. The signer derived the
+matching keys, every spend was accepted by the evaluator calling the unmodified verifier, and signatures by the
+parent or a sibling key were rejected. The spend weight is 701\,WU, as for a non-derived key.
+
+\subsection{Verification under malformed inputs}
+
+For 60 signatures we flipped one random bit in each of the 200 byte positions (12{,}000 flips) and tested
+truncation, extension, a different key, a different message and an all-zero signature. All of the latter were
+rejected; 27 bit flips were \emph{accepted}, all in the most significant byte of a matrix entry
+(\S\ref{sec:malleability}). Keys and flipped bits are random, so the count varies: a rerun on 2026-12-04 accepted
+23, in the same four bytes.
+
+\subsection{Validation cost and a per-block budget}
+\label{sec:budget}
+
+\paragraph{Scaling.} One core verified at 3.265\,ms per call; two concurrent processes on the VM's two vCPUs
+verified 2{,}000 signatures in 3.33\,s, 1.67\,ms each. We could not determine whether the two vCPUs are SMT
+siblings of one physical core; if they are, the scaling on separate cores can only be better. All 4-core
+figures below are linear extrapolations, not measurements.
+
+\paragraph{Same-machine baseline.} BIP-340 verification on the VM takes 29.4\,$\mu$s with libsecp256k1 built
+from source and 25.5\,$\mu$s through Python bindings that bundle their own build, so one \SQIsign{}
+verification costs between 108 and 124 Schnorr verifications. Under BIP-342 a 4\,MWU block allows about
+$80{,}000$ signature checks: 2.04--2.35\,s on one core.
+
+\paragraph{Budget.} We propose a block budget of $Q$ verifications, counted by Definition~\ref{def:sqicost}.
+Requiring that the time spent in \opsqi{} alone not exceed today's worst-case Taproot block on the same
+hardware gives $Q \le (2.04\text{--}2.35\,\mathrm{s}) / 3.17\,\mathrm{ms}$, i.e.\ $Q \le 643$--$741$. We
+propose $Q = 500$ \emph{provisionally}. The calibration uses a fast x86 core; on a Cortex-A76 the budget alone
+takes 10.4\,s, and the ratio of \SQIsign{} to x86 cycles there ($50.1/12.1 = 4.1$) is probably larger than
+for Schnorr. Since Bitcoin's worst-case reasoning targets low-end nodes, $Q$ should be fixed only after
+\SQIsign{} and Schnorr are measured on such hardware (\S\ref{sec:discussion}).
+
+\paragraph{The budget is additive.} The budget bounds the time spent in \opsqi{}, not the block. A block can
+hold 500 depth-1 P2MR \SQIsign{} spends (701\,WU each) and fill the remaining $\approx$3.65\,MWU with signature
+checks at BIP-342's maximum density (72{,}990 checks). That block takes $1.59 + 2.15 = 3.73$\,s on one core
+against 2.35\,s for an all-Schnorr block, a factor of about 1.6 with native libsecp256k1, and $1.59 + 1.86 =
+3.45$\,s against 2.04\,s with the bundled build, 1.7. Legacy script's worst case, by contrast, is minutes to
+hours before BIP~54~\cite{bip54}. Leaving the Taproot worst case unchanged would require charging each
+verification its full Schnorr equivalent (\S\ref{sec:pricing}).
+
+\begin{table}[H]
+\centering
+\caption{Worst-case \SQIsign{} validation per block (\texttt{econ.txt}). x86 uses the measured 3.17\,ms;
+Cortex-A76 uses the official cycle count at an assumed 2.4\,GHz; 4-core columns are linear
+extrapolations.}
+\label{tab:validation}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Scenario & Verifies & 1 core & 4 cores \\
+\midrule
+x86 (this work), budget $Q=500$                    & 500 & 1.59\,s & 0.40\,s \\
+x86 (this work), full block of depth-1 P2MR spends   & 5{,}706 & 18.1\,s & 4.5\,s \\
+Cortex-A76 @ 2.4\,GHz, budget $Q=500$               & 500 & 10.4\,s & 2.6\,s \\
+Cortex-A76 @ 2.4\,GHz, full block of depth-1 P2MR spends & 5{,}706 & 119.1\,s & 29.8\,s \\
+\midrule
+x86, $Q=500$ + Schnorr checks in remaining weight  & 500 + 72{,}990 & 3.45--3.73\,s & --- \\
+Reference: worst-case Schnorr block, x86           & $\approx$80{,}000 & 2.04--2.35\,s & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The budget caps verifications, not transactions: 500 verifications are 8.8\% of a block of homogeneous depth-1
+P2MR spends (500 of 5{,}706), but a block of 500 one-input transactions can still be 100\% \SQIsign{}.
+
+\subsection{Counting the budget: static, not at execution}
+\label{sec:static}
+
+The budget must not be charged when \opsqi{} executes. Bitcoin Core caches script validation results, keyed
+by \texttt{wtxid} and the script verification flags, and does not re-execute cached transactions when a block
+is connected. An execution-time count therefore depends on the cache: a node that saw a block's transactions in
+its mempool counts fewer units than one that did not, and a block just over the budget splits the chain.
+Legacy and SegWit~v0 avoid this for signature operations with a static count. Tapscript avoids it with a budget
+local to each input, which no cache state can change. Definition~\ref{def:sqicost} is static.
+
+A minimal block validator (\texttt{block\_budget\_sim.py}, second machine) reproduces the problem and the fix.
+It keeps a script cache keyed by \texttt{wtxid}, filled only with transactions whose scripts pass on their own,
+as a mempool would, and can check inputs in a random interleaving, as a parallel check queue does. Every
+executed \opsqi{} calls the real verifier (six keys and signatures reused across inputs). Each block is
+validated in six modes: cold cache, warm cache, half-warm cache, random order with a cold cache (two seeds), and
+random order with a half-warm cache.
+
+\begin{table}[H]
+\centering
+\caption{Block verdicts, $Q=500$ (A = accept, R = reject). Execution-time charge, modes in order: cold / warm /
+half-warm / random-cold / random-cold / random-half-warm. The two static columns gave the same verdict in all
+six modes. Run of 2026-12-04 under edge rule~(ii) of v1.4.2 (cost 0); under v1.4.1's rule the last row was
+R in both static columns.}
+\label{tab:budgetsim}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Block & Execution-time charge & Static without (d) & Def.~\ref{def:sqicost} \\
+\midrule
+499 \SQIsign{} inputs & A / A / A / A / A / A & A & A \\
+500 \SQIsign{} inputs & A / A / A / A / A / A & A & A \\
+501 \SQIsign{} inputs & \textbf{R / A / A / R / R / A} & R & R \\
+500 + 1 unexecuted branch & A / A / A / A / A / A & R & R \\
+499 + 1 unexecuted branch & A / A / A / A / A / A & A & R \\
+500 + 1 leaf with \texttt{0xd0} only in a push & A / A / A / A / A / A & A & A \\
+499 + 1 leaf with \opsqi{} and \texttt{OP\_SUCCESS209} & A / A / A / A / A / A & A & A \\
+500 + 1 leaf with \opsqi{} and \texttt{OP\_SUCCESS209} & A / A / A / A / A / A & A & A \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the execution-time charge the 501-input block is rejected by a cold node (after 500 real verifications)
+and accepted by nodes whose cache holds all or half of its transactions. The last random-order mode runs with a
+half-warm cache, which is why it accepts: no race is involved. A parallel validator that charged at execution
+would add a second source of divergence, since the order of charging would decide which input exceeds the
+budget. With the static count, 499 and 500 inputs are accepted and 501 rejected in every mode, before any
+verification. The unexecuted-branch rows separate the static variants. An input with \opsqi{} and
+\texttt{OP\_SUCCESS209} verifies nothing and, under edge rule~(ii), consumes no unit. The count must parse
+opcodes (Table~\ref{tab:leafcost}).
+
+\begin{table}[H]
+\centering
+\caption{Static cost of single leaves (\texttt{block\_budget.txt}). ``Bytes'': occurrences of \texttt{0xd0},
+what a byte search would count; ``Verif.'': verifications executed by the given witness. Rows~(ii): edge
+rule~(ii) of v1.4.2; v1.4.1 charged them 1. ``Bytes'' in rows with keys depends on the random keys of the run. Row (iii) is valid
+because BIP-360 never executes a depth-0 leaf: it is anyone-can-spend, and costs no unit.}
+\label{tab:leafcost}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Leaf & Bytes & Cost & Verif. & Valid \\
+\midrule
+\texttt{<pk> OP\_SQISIGN} & 1 & 1 & 1 & yes \\
+\texttt{<pk> OP\_SQISIGN}, $pk$ containing a \texttt{0xd0} byte & 2 & 1 & 1 & yes \\
+\texttt{OP\_IF <pk> OP\_SQISIGN OP\_ELSE OP\_1 OP\_ENDIF}, else taken & 1 & 1 & 0 & no, (d) \\
+\texttt{<32 bytes of 0xd0> OP\_DROP OP\_1} & 32 & 0 & 0 & yes \\
+\texttt{<208-byte push> OP\_DROP OP\_1} (length byte \texttt{0xd0}) & 1 & 0 & 0 & yes \\
+\texttt{<pk> OP\_2DUP OP\_SQISIGN OP\_VERIFY OP\_SQISIGN} & 2 & --- & --- & no, (a) \\
+\texttt{<pk1> OP\_SQISIGN OP\_SWAP <pk2> OP\_SQISIGN OP\_BOOLOR} & 2 & --- & --- & no, (a) \\
+(i) \texttt{<pk> OP\_SQISIGN} + truncated push & 1 & --- & --- & no, (i) \\
+(ii) \texttt{<pk> OP\_SQISIGN OP\_SUCCESS209}, no signature & 1 & 0 & 0 & yes \\
+(ii) \texttt{OP\_SUCCESS209 OP\_SQISIGN}, no signature & 1 & 0 & 0 & yes \\
+(iii) \texttt{<pk> OP\_SQISIGN} at P2MR depth 0, no signature & 1 & 0 & 0 & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Verification profile and rejection cost}
+\label{sec:vprof}
+\label{sec:reject}
+
+Table~\ref{tab:vprof} splits a valid verification into the six stages of \texttt{protocols\_verify()}
+($n=300$, second machine, one pinned core; \texttt{vprof.txt}). The two-dimensional isogeny chain takes
+68.1\% (IQR 66.4--69.5\%); the checks before any curve arithmetic cost under a microsecond. Hypothetical
+speed-ups computed from these shares are in Appendix~\ref{app:extra}.
+
+\begin{table}[H]
+\centering
+\caption{Stages of a valid verification (AMD Ryzen~7 7435HS, WSL2; TSC 3{,}094.1\,MHz; $n=300$; shares are
+medians of per-run shares).}
+\label{tab:vprof}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Stage & Median ($\mu$s) & IQR ($\mu$s) & Share \\
+\midrule
+1. Matrix range and normalization check        & 0.47 & [0.28, 0.73] & 0.0\% \\
+2. $pk$ and $E_{aux}$ curve checks             & 0.25 & [0.23, 0.31] & 0.0\% \\
+3. Challenge isogeny                           & 1{,}094.63 & [1{,}040.36, 1{,}312.17] & 17.2\% \\
+4. Canonical bases and matrix application      & 976.78 & [818.41, 1{,}065.90] & 14.0\% \\
+5. Two-dimensional isogeny chain               & 4{,}421.69 & [4{,}138.86, 4{,}896.44] & 68.1\% \\
+6. Hash and challenge comparison               & 13.67 & [13.13, 16.44] & 0.2\% \\
+\midrule
+Total                                          & 6{,}494.54 & [6{,}168.31, 7{,}271.80] & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A relaying node verifies signatures before it knows whether they are valid, so rejection cost matters as much
+as acceptance. Table~\ref{tab:reject} times the unmodified verifier on inputs invalid in different places,
+all cases in random order per iteration. The rejection stage was measured with the profiling patch: each case
+was rejected at the same stage in all 300 runs. Every structural error is rejected in under 3\,$\mu$s, but an
+attacker avoids those for free. Every input that passes them and is cryptographically invalid fails inside
+the 2D chain, after 1.32--1.38\,ms, 30--31\% of a valid chain (21\% for a foreign $E_{aux}$); by then the
+node has paid for stages 3--4 (2{,}071\,$\mu$s, 31.9\% of a valid verification). Rejection therefore costs
+0.51--0.53 of a valid verification, about 55 BIP-340 verifications on the same machine.
+
+\begin{table}[H]
+\centering
+\caption{Time for the official verifier to reject, by error location ($n=300$ each; second machine, one pinned
+core). Middle blocks: two separate interleaved runs (\texttt{rejw}), ratio to the valid signature of the same
+run in parentheses. BIP-340 timings are in Appendix~\ref{app:extra}.}
+\label{tab:reject}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Input & Rejected at (measured) & Median ($\mu$s) & IQR ($\mu$s) \\
+\midrule
+Valid signature (accepted)                 & ---                         & 7{,}843 & [7{,}586, 8{,}225] \\
+Length 199 / 201 bytes                     & API length check            & 0.21 / 0.25 & --- \\
+Matrix entry $\ge 2^{198}$                 & 1. range check              & 2.4  & [1.8, 2.9] \\
+$pk$ with $A = 2$ (singular)               & 2. curve check              & 2.4  & [1.6, 3.0] \\
+$E_{aux}$ with $A = 2$ (singular)          & 2. curve check              & 2.8  & [2.1, 3.3] \\
+$pk$ with random $A$                       & 3. challenge isogeny        & 871  & [834, 917] \\
+$E_{aux}$ copied from another signature    & 5. 2D isogeny chain         & 3{,}575 & [3{,}402, 3{,}816] \\
+Another user's valid $pk$                  & 5. 2D isogeny chain         & 4{,}064 & [3{,}801, 4{,}308] \\
+Challenge with one bit flipped             & 5. 2D isogeny chain         & 4{,}005 & [3{,}790, 4{,}297] \\
+$E_{aux}$ with random $A$                  & 5. 2D isogeny chain         & 4{,}119 & [3{,}944, 4{,}423] \\
+Random bytes passing all cheap checks      & 5. 2D isogeny chain         & 4{,}127 & [3{,}934, 4{,}343] \\
+\midrule
+\texttt{rejw} run 1: valid signature (accepted) & --- & 6{,}388 & [6{,}202, 6{,}692] \\
+\quad same signature, message 1 bit flipped & 6. hash comparison & 6{,}369 (0.997) & [6{,}184, 6{,}664] \\
+\quad same signature, another user's $pk$ & 5. 2D isogeny chain & 3{,}337 (0.522) & [3{,}154, 3{,}512] \\
+\quad same signature, challenge byte altered & 5. 2D isogeny chain & 3{,}343 (0.523) & [3{,}156, 3{,}544] \\
+\midrule
+\texttt{rejw} run 2: valid signature (accepted) & --- & 6{,}265 & [6{,}030, 6{,}583] \\
+\quad same signature, message 1 bit flipped & 6. hash comparison & 6{,}199 (0.989) & [6{,}010, 6{,}558] \\
+\quad same signature, another user's $pk$ & 5. 2D isogeny chain & 3{,}266 (0.521) & [3{,}115, 3{,}485] \\
+\quad same signature, challenge byte altered & 5. 2D isogeny chain & 3{,}267 (0.522) & [3{,}126, 3{,}506] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Half is not the worst case. The message enters verification only in the final hash, so a valid signature
+presented with another message passes every curve computation and is rejected at stage~6, 300/300 in both runs,
+at 0.989--0.997 of a valid verification. Such junk is also the cheapest to make: one signature under the key of
+an output the attacker controls, replayed under ever-different transactions; invalid transactions never confirm,
+so it costs no fees. With each run's own absolute times, one junk input costs 85--117 BIP-340 verifications
+(the second run timed BIP-340 in the same session; laptop timings vary between sessions, so only the range
+is meaningful) and 157--161 rejections per core-second. Scaled to the VM's 3.17\,ms it is 3.14--3.16\,ms. Per
+relayed byte, such an input (364~bytes with its witness) costs 25--34$\times$ as much as an invalid Schnorr
+key-path input (107~bytes). BIP-340 has no early exit for well-formed input; only its length and range checks
+return early.
+
+\paragraph{Relay mitigations (policy).} (1) Verify \opsqi{} only after every cheap check of the transaction,
+including all non-\SQIsign{} scripts and the stage-1--2 checks. (2) Rate-limit \SQIsign{} verification with a
+token bucket per peer and a global cap on verifications per second, run on a low-priority queue that cannot
+delay block validation. Penalizing peers is not a mitigation: Bitcoin Core removed discouragement for
+consensus-invalid transactions because ``we don't get any DoS protection from this check in adversarial
+scenarios''~\cite{corepr33050}, and an attacker reconnects from fresh addresses. (3) Cache successful checks;
+with a static budget no cache can change block validity. (4) Relay only the \texttt{<pk> OP\_SQISIGN}
+template and cap \SQIsign{} inputs per transaction and package. Mempool policy also needs a second dimension:
+block templates become a two-dimensional knapsack, which interacts with RBF and cluster linearization. The
+natural analogue of Core's sigop-adjusted virtual size~\cite{corebytespersigop} is an \SQIsign-adjusted size
+$\max(\mathrm{vsize},\ u\cdot V)$ for a transaction using $u$ units, with $V$ = 2{,}000\,vB, the block's
+1{,}000{,}000\,vB divided by $Q$ (\S\ref{sec:pricing}).
+
+\subsection{Vectorized verification: eight signatures in lockstep}
+\label{sec:batch}
+
+Verification time is the number of $\mathbb{F}_{p^2}$ operations times the cost of each. The count is fixed by
+the design: a 130-step challenge chain, a 196-step two-dimensional chain, and a 325.6-bit prime
+$p = 3\cdot 2^{324}-1$ that six 64-bit limbs already fit tightly. The cost per operation is not fixed. A node
+validating a block has many independent signatures, so we built a verifier that checks eight of them at once,
+one per lane of 512-bit vectors. This is vectorization, not batch verification in the algebraic sense of
+BIP-340: each signature is verified on its own and gets its own verdict, and nothing is combined across
+signatures, so one invalid signature does not affect the others: \texttt{batch\_verify8} takes eight encoded public keys, signatures and messages
+and returns eight verdicts. The field arithmetic is our own: AVX-512 IFMA (\texttt{vpmadd52luq/huq}), radix
+$2^{52}$, seven limbs, Montgomery constant $R = 2^{364}$, lazy reduction. All figures are TSC cycles per signature
+on the VM of \S\ref{sec:eval-perf}, which supports IFMA, with GCC~13.3 at \texttt{-O3 -march=native}; the
+reference build of Table~\ref{tab:perf} uses no AVX-512.
+
+\paragraph{Lockstep is possible.} We compared gcov branch coverage over 200 real signatures with 200 distinct
+keys against one signature repeated 200 times. 75 of 264 branch sites take data-dependent directions, none in
+the two-dimensional chain: after gluing, the stack of kernel points has the same shape $(195, 97, 48, 24, 12)$ for
+all 200 signatures. Divergence is confined to the bi-scalar multiplications that apply the basis-change matrix
+(Algorithm~9 of~\cite{eprint2017212}), and their control flow depends only on the public scalars. The verifier
+first traces it per lane on plain integers (cases 1--4: 61.4\%, 17.2\%, 12.8\%, 8.7\% of steps), then replays
+the eight traces with lane masks: each vector step does one addition and one doubling with operands selected
+per lane. The other data-dependent choices (the index of the symmetric elements in the gluing, the hints, the
+largest Montgomery coefficient) are turned into masks or done per lane on canonical values.
+
+\paragraph{What runs where.} Everything that costs runs in eight lanes: the three canonical bases from hints
+(with a square root in $\mathbb{F}_{p^2}$ that picks the same root as the reference), the challenge ladder,
+the 1D chain of 4-isogenies, the normalisation of $E_{\mathrm{chall}}$, the bi-scalar multiplications and their
+final \texttt{ec\_mul}, the whole gluing (kernel normalisation, doubling ladders, \texttt{gluing\_compute}, images
+of the kernel stack), the 195 generic steps, and the splitting of $E_{\mathrm{com}}$. Inversions use Fermat's
+little theorem in eight lanes. Decoding, the cheap checks, the hash and the choice of the largest coefficient
+stay scalar, with the reference code: 1.3\% of the vectorized time. A 98-line patch to the reference only adds
+exported entry points around the gluing and the splitting; no existing code path changes. The verification
+checks of the reference (zero coordinates, two-torsion and independence in the gluing, isotropy in the chain,
+product structure in the splitting) are kept as lane masks. A lane that fails is computed on another lane's
+data and its result is discarded.
+
+\paragraph{Validation.} Intermediate values are compared one by one with the reference code on the 200
+signatures: 8{,}600 values (curve coefficients, gluing matrices, images and codomains, structures, hashes), 8{,}000
+coordinates of the gluing evaluation and 400 bi-scalar results, with no mismatch. On the 200 valid signatures the
+8-lane verifier accepts 200; on a shuffled set of 1{,}000 inputs (each signature plus four corruptions: a message
+bit, a signature bit, another key, the challenge bytes), processed in mixed batches of eight, it agrees with the
+reference verdict on all 1{,}000. A bound checker compiles the same code with a worst-case bound attached to
+every value and checks each precondition of the lazy arithmetic (multiplication inputs, offsets of
+subtractions, zero tests, limb growth): 3.0 million checks, no violation. Because the bounds do not depend on
+the data, one run covers the whole program. It caught two real errors during development, both now fixed.
+
+\paragraph{Consensus-split risk and differential fuzzing.} A second verifier is a consensus risk: if it and the
+reference ever disagree, nodes running different code follow different chains. The dangerous inputs are not
+honest signatures but malformed ones, whose lanes fail somewhere in the middle and are masked out. We ran a
+differential fuzzer that builds batches of eight from the 200 valid triples, leaves about a quarter unchanged and
+mutates the rest with one of 13 classes: a message bit, a signature bit, a bit of the matrix, the top bits
+196--197 of a matrix entry, the hint bytes, the bytes of $E_{\mathrm{aux}}$, the challenge bytes, a public-key bit,
+another key, a random signature, all-zero or all-0xff, two signature bits plus a message bit, and two matrix
+entries swapped. Each lane's verdict is compared with the reference's on the same input. Over 1{,}000{,}000
+inputs (eight seeds of 125{,}000, mixed batches), the reference accepted 285{,}652 and rejected 714{,}348, and the
+two verifiers disagreed on none. Every class rejects in a different stage, so every lane-failure path is
+exercised, many times in batches where the other seven lanes succeed. The accepted mutants are expected: a
+replaced byte equal to the original (about 1/256 of the byte classes), another key that is the same key
+($\approx$1/200), swapped entries with $a = b$ (1/4), and the size-preserving encoding variants of
+\S\ref{sec:enc-variants} (33.9\% of flips in bits 196--197). Random mutation cannot prove equivalence; a structured
+search of the masked paths and independent review are still needed before consensus use.
+
+\begin{table}[H]
+\centering
+\caption{Reference verifier versus the 8-lane vectorized verifier on the VM, Mcycles per signature. Reference stages
+from \texttt{rdtsc} in the instrumented build; 8-lane stages: median of five profiles. The last two rows are the
+end-to-end measurement: same binary, same core, 15 alternating rounds over 200 signatures, decoding included.}
+\label{tab:batch}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Stage & Reference & 8-lane & Speed-up \\
+\midrule
+Canonical basis of $E_{\mathrm{pk}}$ & 0.309 & 0.058 & $5.3\times$ \\
+Challenge ladder, 1D chain, normalisation & 1.195 & 0.154 & $7.8\times$ \\
+Canonical bases of $E_{\mathrm{chall}}$, $E_{\mathrm{aux}}$ & 0.430 & 0.081 & $5.3\times$ \\
+Matrix application (bi-scalar) & $\approx$0.75 & 0.322 & $\approx$2.3$\times$ \\
+2D chain: gluing & 1.212 & 0.231 & $5.2\times$ \\
+2D chain: 195 generic steps & 4.618 & 0.877 & $5.3\times$ \\
+Splitting, hash, decoding, checks & $\approx$0.06 & 0.013 & -- \\
+\midrule
+End to end, median of 15 rounds & 8.78--8.81 & 1.71--1.74 & 5.07--5.13$\times$ \\
+End to end, best round of each & 8.69--8.72 & 1.66--1.74 & 5.0--5.2$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The ranges in the last two rows cover three independent 15-round runs, one of them on a fresh checkout with the
+published kit. The challenge row includes the 128-bit ladder below; with that change also made in the reference,
+the gain due to vectorization alone is $\approx$4.9$\times$. The bi-scalar stage gains least: every vector step does an
+addition and a doubling, while 61\% of scalar steps need only the addition. A simulation of smarter
+scheduling recovers at most 7\% of the stage.
+
+\paragraph{What made it fast.} Two changes mattered beyond porting. \emph{Code size}: fully inlined, one theta
+doubling is about ten thousand instructions and runs front-end bound; making the $\mathbb{F}_{p^2}$ product and
+square real functions cut it by 23\%. \emph{The Montgomery fold}: since $p = 3\cdot 2^{324} - 1$, in radix
+$2^{52}$ we have $-p^{-1} \equiv 1$, and adding $m\cdot p$ amounts to adding $m \cdot 3 \cdot 2^{12}$ at columns
+$i+6$ and $i+7$. Two \texttt{vpmadd52} instructions with the constant $3\cdot 2^{12}$ do this, and since they read only
+the low 52 bits of $m$, no mask is needed. This took an $\mathbb{F}_p$ product from 73 to 54 cycles per eight lanes.
+Measured per signature, the $\mathbb{F}_p$ product went from 38.5 cycles (reference) to 6.8, and a theta doubling
+from 2{,}090 to 377. Using the optimal strategy instead of halving the chain saves 1.7\% in theory, which is
+below the noise of the VM.
+
+\paragraph{Two changes for the reference verifier.} Neither needs SIMD, and both leave every output identical.
+(1)~\texttt{ec\_ladder3pt} loops over \texttt{NWORDS\_ORDER}$\cdot 64 = 384$ bits, but the challenge has 128:
+\texttt{signature\_from\_bytes} decodes it from 16~bytes into six words, so words 2--5 are zero for every
+input. Stopping after 128 iterations returns the same $X_1$, bit for bit, for every input, valid or not. At an
+iteration whose bit is 0, the loop swaps $X_1$ and $X_2$, calls \texttt{xDBLADD}, which writes only its first two
+operands $(X_0, X_1)$, and swaps back; the value that ends in $X_1$ is the one it held before the iteration.
+No iteration can return early, and the checks before the loop do not depend on the number of iterations. So
+iterations 128--383 never change $X_1$. The output is the same field representation, not just the same point,
+and the change cost 0.583 $\to$ 0.194\,Mcycles (about 4.5\% of a verification; byte-identical on 200 signatures). (2)~\texttt{hash\_to\_challenge} encodes the public key through \texttt{proj\_to\_bytes},
+which inverts $C$ to write $A/C$, and $C = 1$ for every decoded key. That inversion costs about 16{,}000 of the
+hash's 18{,}300 cycles; encoding $A$ directly when $C = 1$ gives the same bytes (checked on 200 hashes).
+\texttt{hash\_to\_challenge} is also called when signing, so we propose the shortcut only in the verification
+path, where the verifier already asserts $C = 1$; the signing path is unchanged.
+Both changes are a few lines against \texttt{nist-v3}; the diffs are in the kit, and the 42 functional and KAT
+tests of the reference build (three security levels; constant-time and benchmark targets not run) pass with them.
+
+\paragraph{What this changes, and what it does not.} Vectorization does not help a node that verifies one signature
+at a time, so it does not help the relay of single transactions. For block validation and IBD, at the same
+1.59\,s of verification per block, a 5.1$\times$ faster verification would allow $Q \approx 2{,}500$ instead of
+500. Every pricing option of \S\ref{sec:tradeoff} charges in proportion to CPU, so each would charge about a fifth
+as much per spend. This is not yet a calibration. The speed-up is measured on honest signatures. An adversary
+choosing matrices that make every bi-scalar trace long, or that force the final \texttt{ec\_mul} in every lane,
+raises the cost of an 8-lane group, and that worst case has not been analysed. The measurement comes from one x86 VM with
+IFMA; ARM (NEON, SVE) and CPUs without IFMA are not measured. The vector arithmetic has not been reviewed for
+constant-time behaviour, which verification does not need because it handles public data only. Whether the
+method carries over to ECLIPSE~(\S\ref{sec:eclipse}) is untested: its verification is one theta chain plus
+pull-back steps, about half its time, but also pairings and a primality test.
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Malleability and Strong Unforgeability}
+\label{sec:malleability}
+
+\subsection{Encoding-level variants}
+\label{sec:enc-variants}
+
+Let $e_0,\dots,e_3$ be the matrix entries in encoding order, $R = [e_0]P + [e_2]Q$ and $S = [e_1]P + [e_3]Q$,
+each stored as 25 little-endian bytes. The verifier rejects entries $\ge 2^{198}$ and enforces a sign
+normalization~\cite{sqisign3}. With the unmodified verifier:
+
+\begin{observation}\label{obs:197}
+Adding $2^{197}$ (mod $2^{198}$) to any subset of $e_1, e_2, e_3$ yields a different valid signature for the
+same $(pk, m)$ (100/100 per entry, 20/20 per subset); after clearing bit 197, exactly one further variant
+verifies, $R \mapsto [1+2^{196}]R$ (40/40). An exhaustive scan of all 1{,}600 single-bit flips on 12
+signatures found 44 accepted flips, all on bits 196--197 of matrix entries (45 in a rerun with fresh signatures:
+bit 197 of entries 1--3 always, bit 196 depending on the signature).
+\end{observation}
+
+\begin{observation}\label{obs:negS}
+Negating the second column, $(e_1, e_3) \mapsto (-e_1, -e_3) \bmod 2^{197}$ ($S \mapsto -S$; $S$ and $-S$
+share an $x$-coordinate), gives another valid signature (300/300, \texttt{negs.txt}).
+\end{observation}
+
+Combining both: the 16 variants of Observation~\ref{obs:197} applied to a signature and to its $S\mapsto -S$
+image give 32 distinct strings that all verify, the original among them, on 30/30 fresh signatures
+(960/960 verified, \texttt{variants32.txt}). Every signature we tested therefore admits at least 31 alternative
+encodings that anyone can compute without a key. A candidate canonical form $\Canon$ (reduce entries modulo
+$2^{197}$, then fix the bit-196 variant on the first column) collapses the 16 variants. It is not complete:
+the $S \mapsto -S$ image of a $\Canon$-fixed signature is itself $\Canon$-fixed and valid (300/300). This
+matches the sign ambiguity $M$ versus $-M$ that Ray reports and removes by a lexicographic
+canonicalization~\cite{ray26aux}.
+
+\subsection{The auxiliary isogeny}
+
+The deeper freedom is the auxiliary isogeny itself. Section~8.4.2 of the Round-3 specification reads, in
+full~\cite[\S8.4.2]{sqisign3}:
+\begin{quote}\small
+``SQIsign does not target strong unforgeability security, and indeed given a valid signature on a message, one
+can efficiently produce a second distinct valid signature on the same message by manipulating the auxiliary
+isogeny. Replacing the auxiliary isogeny with any other isogeny of the same degree yields a valid signature. The
+role of the auxiliary isogeny in the signature is only to enable a two-dimensional representation of the
+response, but it does not contribute to the security of the protocol. In other words, two-dimensional
+representations are inherently not unique: given such a representation, in most instances it is easy to find a
+different representation of the same isogeny. For this reason, SQIsign cannot achieve strong unforgeability.''
+\end{quote}
+The encoding-level variants of \S\ref{sec:malleability} are trivial instances of this statement: they change
+bits of the matrix encoding and compute no new isogeny. Ray first argued that a third party could not construct a new auxiliary of the required
+non-smooth degree $2^f - q$, and then, following De Feo~\cite{defeo26issue}, showed how to do it whenever a
+small prime $\ell$ divides $2^f - q$~\cite{ray26aux}. The attacker enumerates the $\ell+1$ $\ell$-isogenies from
+the public $E_{aux}$ to backtrack its last step, and recovers the torsion images of the remaining prefix by
+scalar division modulo $2^f$. It then re-extends by a different $\ell$-isogeny to a new curve $E''_{aux}$ and
+recomputes the matrix with one theta-chain evaluation. The cost is $O(\ell)$ $\ell$-isogeny evaluations plus
+one 2D chain, comparable to a verification. For $\ell = 3$ this is ``four 3-isogeny evaluations and negligible
+arithmetic'' beyond the chain. Since $\prod_{3 \le p < 100}(1 - 1/p) \approx 0.24$, about 76\% of odd integers have a prime factor below 100,
+so most honest signatures are affected. The construction has been demonstrated at toy parameters in
+SageMath~\cite{ray26aux}, not against the reference code, and we have not reproduced it. The resulting
+signature has a different $E_{aux}$, so no canonical form of the matrix can catch it. Binding $E_{aux}$ into
+the hash is not possible without a redesign, because $E_{aux}$ is computed after the challenge.
+
+\subsection{Consequences for \opsqi{}}
+
+Requirement~\ref{req:suf} cannot be met by Round-3 \SQIsign{}: no encoding rule fixed by the designers can make
+the scheme strongly unforgeable, because the designers state it is not. \opsqi{} therefore cannot be activated
+with Round-3 \SQIsign{} as specified. Version~1.0 asked for exactly such a
+rule; we withdraw that request. Two paths remain. (a) A strongly unforgeable isogeny signature, such as the
+prime-degree variant of PRISM, whose response degree is prime so that no auxiliary factor
+exists~\cite{prismsalt26,ray26aux}; ECLIPSE~\cite{ray26eclipse} implements it on the Round-3 primes, and
+\S\ref{sec:eclipse} estimates its cost in Bitcoin. (b) Accepting
+witness malleability. SegWit keeps \texttt{txid}s stable, so the damage is limited to \texttt{wtxid}-based
+relay, package acceptance and protocols that commit to witnesses, but third parties could re-encode every
+\SQIsign{} witness in the mempool, and the bit-level variants alone could not be fixed by policy without a
+complete canonical form. We do not recommend~(b) for consensus.
+
+\paragraph{Why size-preserving malleability still blocks activation.} Every variant we show keeps the witness
+at 200 bytes, so the classic harms of witness malleability, inflating a witness to pin a transaction or to
+lower its feerate, do not apply, and a reader might find option~(b) tolerable. We do not, for three reasons.
+First, Bitcoin removed third-party witness malleability by consensus when it designed tapscript: BIP-342 states
+that ``a potential malleability vector is eliminated by requiring MINIMALIF''~\cite{bip342}, turning a P2WSH
+standardness rule into a tapscript consensus rule. A new signature opcode should not reopen what that rule
+closed. Second, a different witness is a different \texttt{wtxid}, and \texttt{wtxid}-based relay, package
+relay and protocols that commit to witnesses or to \texttt{wtxid}s treat it as a different transaction.
+Third, the scope of the claim should be stated. The encoding-level variants are demonstrated on the reference
+code (\S\ref{sec:malleability}); the auxiliary reroute is demonstrated only at toy parameters~\cite{ray26aux}.
+The statement that no encoding rule can make Round-3 \SQIsign{} strongly unforgeable rests on the
+specification's own \S8.4.2~\cite{sqisign3}, not on an attack we ran at full parameters. None of this is an
+EUF-CMA break: no variant signs a new message, and a changed witness changes the \texttt{wtxid}, not the
+\texttt{txid}. The conclusion is narrower: Round-3 \SQIsign{} does not meet the SUF-CMA requirement that
+\opsqi{} imposes (Requirement~\ref{req:suf}), so it cannot be activated as specified.
+
+\paragraph{Disclosure.} \ifx\disclosuredate\empty The encoding-level variants of \S\ref{sec:malleability} are
+being reported to the \SQIsign{} team, with the two verifier changes of \S\ref{sec:batch}; at the time of writing
+the report has not been sent. They are described there as trivial instances of the lack of strong
+unforgeability that the specification already states.\else The encoding-level variants of
+\S\ref{sec:malleability} were sent to the \SQIsign{} team on \disclosuredate{}, with the two verifier changes of
+\S\ref{sec:batch}, described as trivial instances of the lack of strong unforgeability that the specification
+already states.\fi
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Pricing Verification}
+\label{sec:pricing}
+
+The budget adds a second dimension to the block constraint. Here we ask what the alternative, charging CPU in
+weight, would cost, and what holding the budget costs. Inputs: 3.17\,ms per verification, 25.5--29.4\,$\mu$s
+per BIP-340 verification on the same VM, and 701\,WU (176\,vB) per depth-1 P2MR spend; all figures are from
+\texttt{econ.py} (\texttt{econ.txt}).
+
+\paragraph{The CPU-proportional weight.} BIP-342 charges 50 units per signature check against a budget of
+$50 + |\text{witness}|$~\cite{bip342}: a Schnorr check is priced at 50 witness bytes. Pricing a \SQIsign{}
+check by the same rule gives $50 \times (107.9\text{--}124.4) \approx 5{,}396$--$6{,}222$ units, so the input
+must carry at least $5{,}346$--$6{,}172$ witness bytes and a spend weighs $5{,}722$--$6{,}548$\,WU
+(1{,}431--1{,}637\,vB), 8.2--9.3$\times$ its real weight. Table~\ref{tab:shrincs} compares this with SHRINCS
+spends serialized the same way (leaf \texttt{<pk:48> OP\_CHECKSHRINCS}, also at depth~1), using cited sizes.
+The Blockstream post gives about 580~bytes stateful and 4{,}336 or 4{,}496~bytes stateless~\cite{checkshrincs26};
+the draft BIP gives 548 and 5{,}777~bytes~\cite{shrincsbip26}.
+
+\begin{table}[H]
+\centering
+\caption{CPU-proportional \SQIsign{} spend (5{,}722--6{,}548\,WU, native--bundled baseline) against SHRINCS
+depth-1 P2MR spends with cited signature sizes. SHRINCS verification CPU is not charged.}
+\label{tab:shrincs}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+SHRINCS signature (source) & Spend (WU) & vB & \SQIsign{} / SHRINCS \\
+\midrule
+Stateful, $\approx$580\,B~\cite{checkshrincs26}                    & 1{,}047 & 262 & 5.47--6.25 \\
+Stateful, 548\,B minimum~\cite{shrincsbip26}                      & 1{,}015 & 254 & 5.64--6.45 \\
+Stateless, $\approx$4{,}336\,B, budget $2^{32}$~\cite{checkshrincs26} & 4{,}803 & 1{,}201 & 1.19--1.36 \\
+Stateless, $\approx$4{,}496\,B, budget $2^{40}$~\cite{checkshrincs26} & 4{,}963 & 1{,}241 & 1.15--1.32 \\
+Stateless, 5{,}777\,B~\cite{shrincsbip26}                         & 6{,}244 & 1{,}561 & 0.92--1.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At a CPU-proportional price \SQIsign{} would cost 5.5--6.5$\times$ a stateful SHRINCS spend, and more than
+any stateless spend with a signature below 5{,}256--6{,}081~bytes. Against the draft BIP's stateless size the
+two are comparable (ratio 0.92--1.05). A block holding 500 such spends would use 72--82\% of its weight.
+
+\paragraph{The cost of holding the budget.} Once 500 units are used no other \SQIsign{} spend fits in the
+block. With one unit per input and a mandatory valid signature, filling the budget takes 500 inputs; the
+cheapest valid construction is the 701\,WU depth-1 P2MR spend (Table~\ref{tab:quota}). This floor rests on two
+rules: (d) forbids a unit in an unexecuted branch, and edge rule~(ii) charges nothing to a leaf that an
+unassigned \texttt{OP\_SUCCESS}$x$ makes succeed. Without~(ii) in this form, a 416\,WU leaf with no signature
+would consume a unit (\S\ref{sec:budgetdef}). Holding the budget
+takes 6.1--8.8\% of each block's vbytes: 0.0041\,BTC per block and 0.593\,BTC per day at 5\,sat/vB, or
+0.119\,BTC per day at 1\,sat/vB. The attacker gets the outputs back, a miner can fill the budget in its own
+blocks for the opportunity cost alone, and these figures are floors: an attacker who wants to exclude honest
+\SQIsign{} users must outbid them for each unit (Appendix~\ref{app:feemarket}).
+
+\begin{table}[H]
+\centering
+\caption{Cost of occupying all 500 budget units with 500 depth-1 P2MR spends of 701\,WU, each with one real
+signature. One-shot: spends 500 prepared UTXOs. Sustained: recreates them for the next block. Lower bounds:
+budget slots are assumed to carry no premium over the feerate.}
+\label{tab:quota}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & & \multicolumn{4}{c}{Fee at feerate (sat/vB)} \\
+\cmidrule(l){3-6}
+Construction (per block, fee in sat) & vB & 1 & 5 & 20 & 100 \\
+\midrule
+500 separate 1-in/1-out spends              & 88{,}000 & 88{,}000 & 440{,}000 & 1{,}760{,}000 & 8{,}800{,}000 \\
+One tx, 500 inputs, 1 output (one-shot)     & 60{,}931 & 60{,}931 & 304{,}655 & 1{,}218{,}620 & 6{,}093{,}100 \\
+One tx, 500 inputs, 500 outputs (sustained) & 82{,}390 & 82{,}390 & 411{,}950 & 1{,}647{,}800 & 8{,}239{,}000 \\
+\midrule
+Sustained, per day (144 blocks), fee in BTC & 11{,}864{,}160 & 0.119 & 0.593 & 2.373 & 11.864 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A trade-off, not a theorem}
+\label{sec:tradeoff}
+
+Consider three properties: \emph{(a) compact spends}, i.e.\ \SQIsign's size advantage over hash-based
+signatures survives in weight; \emph{(b) CPU charged in proportion}, i.e.\ each spend pays, in whatever
+resource the fee market clears, for its verification time at the rate Schnorr checks pay; and \emph{(c)
+hoarding resistance}, i.e.\ crowding other \SQIsign{} users out of a block costs a large share of that
+block's fees. Pricing in weight alone forces a trade-off: (b) in weight means 5{,}722--6{,}548\,WU per spend,
+which by itself rules out (a) against stateful SHRINCS (1{,}015--1{,}047\,WU), whatever is done about (c).
+Against stateless SHRINCS (ratio 0.92--1.36), (a) and (b) are roughly compatible. Our specification, a separate
+budget, keeps (a), gives up (b) and leaves (c) to the fees bid for the budget. A discounted weight charge
+justified by \texttt{assumevalid} sits in between: to stay no heavier than stateful SHRINCS (580\,B) a check may
+be charged at most 721 units, 11.6--13.4\% of the CPU-proportional charge (14.4 Schnorr-equivalents against
+108--124 measured), and the CPU that matters is spent at the chain tip, where \texttt{assumevalid} does not
+help.
+
+The trade-off disappears once CPU is priced outside weight, and three designs do that. (1) A separate fee
+dimension for \SQIsign{} units, burned or dynamically priced, as in EIP-1559 and EIP-4844 and multidimensional
+fee markets~\cite{eip1559,eip4844,diamandis2023multidim}: spends stay compact in weight, units carry their own
+price, and hoarding costs that price. (2) Charging units against the existing static
+\texttt{MAX\_BLOCK\_SIGOPS\_COST} of 80{,}000: at 160 sigop-cost units per verification the 500-unit budget would
+be shared with legacy sigops instead of being a new limit. The 160 comes from $80{,}000/500$, not from CPU
+parity: a legacy signature check costs 4 units, so a verification worth 108--124 Schnorr checks would cost about
+430--500 units at parity. Design~(2) is a way to share an existing limit, not a fair price. (3) A policy-only \SQIsign-adjusted virtual size,
+analogous to \texttt{-bytespersigop}~\cite{corebytespersigop}: with $V$ = 2{,}000\,vB per unit, a 176\,vB spend
+is ranked and pays as 2{,}000\,vB in relay and template building, which makes hoarding expensive for everyone
+but miners without changing consensus weight. Design~(1) is the only one that charges CPU in proportion
+without touching consensus weight; (2) and (3) are cheaper to deploy. Evaluating them is open
+(\S\ref{sec:discussion}). For comparisons with other schemes we use the CPU-proportional weight as the honest
+reference.
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Comparison}
+
+\paragraph{Sizes.} At NIST-I, $|pk|+|\sigma|$ is 96~bytes for Schnorr (Shor-broken), 283 for \SQIsign{},
+596 for stateful SHRINCS, 1{,}563 for FN-DSA-512 (average) and 3{,}732 for ML-DSA-44. \SQIsign{} saves about
+313~bytes per spend over SHRINCS, at the cost of a newer algebraic assumption, slower verification that needs a
+budget, non-constant-time signing, multi-second signing on microcontrollers and malleable witnesses. Public
+derivation is a functional difference. Hash-based schemes have no $\mathsf{CKDpub}$, though pre-generated key
+batches serve many watch-only uses. \SQIsign{} could offer public derivation at 283~bytes with code the
+verifier already runs, but only with the construction of~\cite{basso2026swrk}, whose proofs our shortcut
+lacks.
+
+\paragraph{Assumption diversity.} On November~30, 2026 Anthropic posted theoretical papers giving quantum
+algorithms for structured lattice problems~\cite{anthropic2026lattice}. On December~2 the NSA, CISA and the
+Office of the National Cyber Director stated in a joint statement that ``American SI [super intelligence] companies have disclosed
+discoveries that impact the security of some cryptography currently in use'', without naming the companies, the
+discoveries or the systems~\cite{nsa2026advisory}; the NSA's advisory of the same day urges National Security
+Systems to accelerate the transition to post-quantum cryptography~\cite{nsa2026pqc}.
+According to Trail of Bits, the lattice result needs power-of-two cyclotomic rings of extremely large degree.
+It does not affect the deployed parameters of ML-KEM, ML-DSA or FN-DSA, whose degrees are 256 to 1024, nor
+``hashing'' or post-quantum candidates based on ``isogenies''~\cite{ryan2026tob}. In July, an attack on HAWK, a
+lattice-based Round-3 candidate, had already lowered its estimated key-recovery cost without making its NIST
+parameter sets practical to attack~\cite{anthropic2026hawk}; its team withdrew HAWK from the NIST process on
+July~29~\cite{nist2026r3news}. None of this changes a number in this paper. It
+does strengthen the reason for the backup leaf of \S\ref{sec:outputs}: a hash-based leaf and an isogeny-based
+leaf fail independently of lattices and of each other.
+
+\subsection{ECLIPSE as an alternative}
+\label{sec:eclipse}
+
+ECLIPSE~\cite{ray26eclipse} implements the prime-degree variant of PRISM~\cite{prismsalt26} on the \SQIsign{}
+Round-3 primes. Its response is one isogeny of prime degree $d = 2^{2e'-1} - s^2$ from the public curve, so there
+is no auxiliary isogeny to reroute. We read the full preprint (revision of 2026-11-13). Its code is cited as
+\texttt{eclipse-rs} at commit \texttt{4b15890}, which was not public when we checked (2026-12-04), so
+\emph{nothing in Table~\ref{tab:eclipse} is measured by us}: we apply the paper's ratios to our \SQIsign{}
+measurements.
+
+\paragraph{What the paper gives.} At NIST-I the public key is 83~bytes and the signature 206 (its Tables~2--4),
+so the size we assumed in v1.4.1 is confirmed. The canonical wire format closes each freedom of the
+representation with a rule the decoder checks (matrix sign, curve model, basis hint, a fourth coefficient
+recovered from two Weil pairings, curves with $j\in\{0,1728\}$ rejected), and its Lemma~5 shows that at most one
+accepted byte string represents a given isogeny. This is the property \S\ref{sec:malleability} found missing in
+Round~3. Its timings come from one session on a 2.8\,GHz Xeon VM, a Rust implementation against the C reference's
+broadwell build: verification 22.3 megacycles cold and 18.2 with a prepared key, against 11.1 for \SQIsign{}
+(2.0$\times$ and 1.6$\times$); signing 36.0 against 95.1 (2.6$\times$ faster).
+
+\paragraph{What the proof covers.} Theorem~3 proves SUF-CMA in the random oracle model under Problem~4 of the
+PRISM authors: given a random supersingular curve and an oracle that returns random isogenies of degrees
+$N - s^2$, find another such isogeny. This is an interactive assumption. The paper notes that it is stronger than
+the one behind PRISM's existential unforgeability and is an instance of an open problem for which no algorithm is
+known. The theorem idealises the membership test (it treats ``$d$ is prime'' as exact) and models the
+deterministic signing stream as a random function. The paper lists what is left open: the quantum random oracle
+model, a fact about level-2 theta null points used as stated in the verifier's soundness lemma, completeness of
+the verifier (derived and tested, not proved), and strong unforgeability under derived keys (sketched).
+
+\paragraph{A consensus issue: the primality test.} A composite $d$ that the verifier accepts gives the
+signature isogeny a factored degree, which anyone can reroute: the malleability ECLIPSE exists to remove. The
+paper's verifier draws its Miller--Rabin bases from a random generator that the caller passes in, with
+$t = 18$ rounds at NIST-I, and its bound assumes the forger does not know the bases. In Bitcoin that verifier is
+not deterministic: a crafted composite $d$ could be accepted by some nodes and rejected by others, a chain split.
+The paper itself says that consensus use needs bases derived from the public key and the digest, and that a forger
+who grinds the salt then knows them, so the bound left is the worst case $4^{-t}$, which asks for about
+$\lambda = 128$ rounds. By its own measurement that costs 44\% more verification at NIST-I. We use that
+deterministic profile for Bitcoin. A primality certificate in the signature, or a test such as BPSW, are
+alternatives that the paper does not evaluate and we do not either.
+
+\begin{table}[t]
+\centering\small
+\caption{\SQIsign{} Round~3 (measured) versus ECLIPSE (the paper's ratios applied to our measurements). Middle
+column: as published, with random Miller--Rabin bases (not usable in consensus). Right: the deterministic
+profile with $\lambda = 128$ rounds, $\times 1.44$ verification by the paper's own figure. Depth-1 P2MR spend with
+backup leaf; ranges are over the two BIP-340 builds (\texttt{econ.txt}~(f)).}
+\label{tab:eclipse}
+\setlength{\tabcolsep}{4pt}\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & \SQIsign{} R3 & \makecell[r]{ECLIPSE\\published} & \makecell[r]{ECLIPSE\\consensus} \\
+\midrule
+Signature / public key (B)                         & 200 / 83 & 206 / 83 & 206 / 83 \\
+P2MR spend (WU / vB)                               & 701 / 176 & 707 / 177 & 707 / 177 \\
+Verification, x86 (ms)                             & 3.17 & 6.35 (5.08 prep.) & 9.14 (7.31 prep.) \\
+In BIP-340 verifications                           & 108--124 & 216--249 & 311--358 \\
+$Q$ for the same 1.59\,s of verification            & 500 & 250 & 174 \\
+Worst-case block vs.\ all-Schnorr                  & 1.59--1.69$\times$ & 1.63--1.73$\times$ & 1.65--1.75$\times$ \\
+Holding the budget (BTC/day, 1\,sat/vB) & 0.119 & 0.060 & 0.042 \\
+CPU-proportional weight (WU)                       & 5{,}722--6{,}548 & 11{,}119--12{,}769 & 15{,}865--18{,}242 \\
+\quad / stateful SHRINCS spend                     & 5.5--6.5$\times$ & 10.6--12.6$\times$ & 15.2--18.0$\times$ \\
+\quad / stateless SHRINCS spend (4{,}336\,B)       & 1.19--1.36$\times$ & 2.31--2.66$\times$ & 3.30--3.80$\times$ \\
+Signing, x86 / Cortex-M4 168\,MHz             & 25.1\,ms / 7.3\,s & 9.6\,ms / 2.8\,s & 9.6\,ms / 2.8\,s \\
+Strongly unforgeable                               & no (\cite[\S8.4.2]{sqisign3}) & ROM, Problem~4 & same \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Effect on the budget.} If $Q$ is fixed by verification time, the consensus profile cuts it to 174
+verifications per block for the same 1.59\,s (250 as published). Prepared-key verification does not help a
+block validator: a P2MR output key is normally verified once, when the output is spent, so preparation cannot be
+amortized. Holding the whole budget becomes cheaper (0.042\,BTC per day at 1\,sat/vB, against 0.119 for
+\SQIsign), and each slot becomes scarcer, so the shadow price of Appendix~\ref{app:feemarket} would rise. The
+worst-case block grows to 1.65--1.75$\times$ the all-Schnorr block (1.63--1.73$\times$ as published).
+
+\paragraph{Effect on the trade-off.} ECLIPSE removes the decisive obstacle of \S\ref{sec:malleability}, at
+6~bytes more and, in a deterministic consensus profile, about 2.9$\times$ the verification CPU. Priced in weight
+at the BIP-342 rate, its spend would weigh 15{,}865--18{,}242\,WU: 15.2--18.0$\times$ a stateful SHRINCS spend
+and 3.3--3.8$\times$ the smallest stateless one. Keeping it no heavier than stateful SHRINCS would require charging
+at most 721 units per check, 4.0--4.6\% of its CPU-proportional charge. The conclusion of \S\ref{sec:tradeoff}
+therefore holds more strongly. The size advantage survives only if CPU is priced outside weight, and then an
+ECLIPSE spend costs one budget slot per 9.14\,ms instead of 3.17\,ms. Its verifier is one theta chain of
+$e' = 193$ steps plus 192 pull-back steps, which the paper's profile puts at about half of its verification
+time. That is the kind of regular work the vectorized verifier of \S\ref{sec:batch} runs in lockstep, but we
+have not tried it. Signing 2.6$\times$ faster, if the factor carries over to microcontrollers, brings Cortex-M4
+signing to about 2.8\,s. These figures should be replaced by measurements in the same session as \SQIsign{} once
+the code is public.
+
+\subsection{Deployment and limitations}
+
+\paragraph{Deployment path.} \emph{Now:} no activation; maintain the specification and test vectors
+(including the alternative encodings). \emph{Before signet:} a strongly unforgeable scheme
+(Requirement~\ref{req:suf}), such as ECLIPSE once its code is public and its proof and a deterministic primality test are reviewed, confirmed parameters and a constant-time signer. \emph{Before mainnet:} a security
+proof, and validation measured on representative node hardware, from which $Q$ is fixed.
+On December~3, 2026, nine Bitcoin developers, signing as individuals, announced that they intend to draft by the
+end of January 2027 proposals for a post-quantum signature scheme, its integration into Script and at least one
+new output type~\cite{corallo2026pq}. In a follow-up, Corallo suggested that wallets prepare to sign in
+tapscript paths and integrate SLH-DSA or SHRINCS. That is the hash-based backup leaf of \S\ref{sec:outputs}; \SQIsign{} remains a
+candidate for a later, compact everyday leaf, subject to the conditions above.
+
+\paragraph{Limitations and open problems.}
+\begin{itemize}
+  \item Round-3 \SQIsign{} is not strongly unforgeable; \opsqi{} witnesses would be malleable by third parties
+    (\S\ref{sec:malleability}). We did not reproduce the auxiliary reroute.
+  \item $Q = 500$ is calibrated on a fast x86 core. ARM figures are computed from official cycle counts, and
+    \SQIsign, Schnorr and rejection cost should be measured on a Raspberry Pi~5 class device before $Q$ is
+    proposed.
+  \item Most measurements come from one cloud VM, with laptop measurements compared only within the laptop.
+    The Schnorr baseline depends on the libsecp256k1 build, so derived figures are ranges.
+  \item The budget bounds \opsqi{}, not the block: the worst-case block takes 1.6--1.7$\times$ today's Taproot
+    worst case.
+  \item The static budget was validated in a minimal block validator, not in Bitcoin Core. A regtest prototype
+    should report, per block, the time to connect, the verifications executed and the units consumed.
+  \item Pricing CPU outside weight (\S\ref{sec:tradeoff}) is unevaluated.
+  \item Vectorized verification (\S\ref{sec:batch}) is measured on honest signatures, on one x86 VM with IFMA. Its
+    adversarial worst case (long bi-scalar traces, forced final multiplications) is not analysed, so
+    $Q \approx 2{,}500$ is not a calibration. ARM is unmeasured. The vector arithmetic has a worst-case bound
+    checker but no constant-time review (verification handles public data only). It helps block validation,
+    not the relay of single transactions. One million differential fuzz inputs found no disagreement with the reference, but a second
+    verifier in consensus needs a structured search of the lane-failure paths and independent review.
+  \item Public derivation uses an unproven shortcut, and a child secret key with the extended public key
+    reveals the parent secret key. The 300/300 results are functional, not a proof of related-key security or
+    unlinkability; we treat it as an engineering experiment, not a wallet feature.
+  \item One verification per input excludes in-leaf multisig; threshold \SQIsign{} does not exist for
+    Round~3.
+  \item Hedged signing leaves a subliminal channel, and an anti-exfiltration protocol for \SQIsign{} is open.
+  \item Theorem~\ref{thm:hdmdc} is relative to Round-3 EUF-CMA security, not yet proven in the form
+    of~\cite{abd25,abr25}. Signing is not constant-time, and published side-channel and fault
+    attacks~\cite{mukherjee2025spa,lee2024fault} apply in either mode.
+  \item Power analysis recovers Round-3 signing keys from leaked quaternion intermediates~\cite{kim26power}
+    (preprint, abstract only, not reproduced). If confirmed, hardware-wallet signing would need protected
+    arithmetic, not only constant time; we draw no other conclusion from it.
+  \item ECLIPSE (\S\ref{sec:eclipse}) is evaluated from the paper's own ratios; its code was not public, so we
+    have not measured it, and the consensus profile (deterministic Miller--Rabin bases, $\lambda$ rounds) is the
+    paper's suggestion, not an implemented variant.
+\end{itemize}
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Conclusion}
+
+On Round~3, \SQIsign{} keeps its size advantage: 283~bytes of key and signature, 701\,WU per spend of a
+depth-1 P2MR output with its backup leaf. Testing on the real implementation changed most of what v0.9 claimed,
+and this revision corrects v1.0 on the output construction (a single-leaf P2MR output is anyone-can-spend),
+the opcode number, and malleability. The constructive results are a \texttt{CHECKSIGVERIFY}-type opcode, a
+budget counted statically with explicit edge-case rules, hedged deterministic signing with a simple proof and
+no overhead, and public key derivation measured on the reference code. The budget bounds \opsqi{} but not the
+block, which grows 1.6--1.7$\times$; priced in weight at the BIP-342 rate a spend would weigh
+5{,}722--6{,}548\,WU, 5.5--6.5$\times$ a stateful SHRINCS spend. The decisive obstacle is not size or speed but
+strong unforgeability. The Round-3 specification states that ``SQIsign cannot achieve strong
+unforgeability''~\cite[\S8.4.2]{sqisign3}, so its witnesses are malleable by anyone and \opsqi{} cannot be
+activated with Round-3 \SQIsign{} as specified. A strongly unforgeable variant such as ECLIPSE would cost about
+2.9 times the verification time by its own figures once its primality test is made deterministic, as consensus
+requires: $Q = 174$ for the same time, and 15.2--18.0$\times$ a stateful SHRINCS spend if CPU were priced in
+weight. Whether an isogeny signature belongs in Bitcoin now depends on such a
+variant, Round~3's outcome,
+constant-time signing, and how CPU would be priced outside weight. Verification cost is less fixed than it
+looked: a verifier that checks eight signatures in lockstep is 5.1$\times$ faster per signature on the same
+core, and agrees with the reference code on every input we tried. This paper aims to make that decision testable.
+
+{\small
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\bibliographystyle{alpha}
+\bibliography{refs}}
+
+\appendix
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Supplementary measurements}
+\label{app:extra}
+
+\paragraph{Hypothetical speed-ups.} Amdahl's law on the shares of Table~\ref{tab:vprof}
+(\texttt{vprof\_whatif.txt}); nothing here was implemented or measured. A 2D isogeny chain $2\times$ faster
+saves 34.0\% of a verification, $3\times$ faster 45.4\%; eliminating the bases and matrix application saves at
+most 14.0\% (15.0\% with the ratio of medians); halving the total through the chain alone needs a
+$3.76\times$ faster chain. Section~\ref{sec:batch} has since measured a $5.3\times$ faster chain with 8-lane
+vectorization on the VM, and a $5.1\times$ faster verification end to end.
+
+\paragraph{BIP-340 rejection.} libsecp256k1 via \texttt{coincurve}~21.0.0, second machine, same core,
+$n=5{,}000$, including Python call overhead. Table~\ref{tab:schnorr} gives the session of the first
+\texttt{rejw} run; the second session gave 52.61\,$\mu$s valid and 53.01\,$\mu$s for a flipped $s$ bit.
+
+\begin{table}[H]
+\centering
+\caption{BIP-340 verification by failure location (medians and IQR in $\mu$s; \texttt{schnorr\_reject.txt}).}
+\label{tab:schnorr}
+\small
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Input & Rejected at & Median & IQR \\
+\midrule
+Valid (accepted)            & ---            & 74.5 & [70.3, 79.1] \\
+1 bit flipped in $R$        & final equation & 75.2 & [71.1, 79.8] \\
+1 bit flipped in $s$        & final equation & 74.9 & [70.6, 79.4] \\
+Another user's key          & final equation & 75.2 & [71.2, 80.0] \\
+Wrong message               & final equation & 75.1 & [70.9, 79.7] \\
+Length 63 bytes             & length check   & 4.7  & [4.0, 5.4] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{A two-resource fee market (synthetic model)}
+\label{app:feemarket}
+
+Everything here is synthetic (\texttt{fee\_market\_sim.py}, \texttt{fee\_market.txt}): demand, fee rates and the mix
+are assumptions chosen for illustration, not estimates. The model has no packages, RBF, CPFP, adaptive miner
+strategies or real mempool data, so it is not evidence that a real market would absorb the budget. The mempool holds 1-in/1-out transactions of three kinds
+with weights from our serializer: Schnorr key path (444\,WU), stateful SHRINCS with a 548-byte signature at
+P2MR depth 1 (1{,}015\,WU, no budget use) and depth-1 P2MR \SQIsign{} (701\,WU, one unit). \SQIsign{} is 5, 20
+or 50\% of transactions by count, the rest 70\% Schnorr and 30\% SHRINCS by count. Fee rates are lognormal
+($\sigma=1$, median 2 or 10\,sat/vB, at least 1\,sat/vB) for low and high demand (mempool weight 1.25$\times$ or
+3$\times$ a block). A greedy builder ranks by fee rate; the revenue-optimal builder maximizes fees under both
+limits (4\,MWU, $Q=500$) and is found exactly by enumeration, which matched a PuLP integer program on
+20/20 scaled-down instances. The budget's shadow price is the dual of its constraint in the LP relaxation.
+Fixed seed, 20 repetitions per scenario, means with 95\% intervals.
+
+\begin{table}[H]
+\centering
+\caption{Synthetic two-resource market, mean over 20 repetitions [95\% interval]. Offered: \SQIsign{} transactions in
+the mempool. Premium: shadow price spread over the 176\,vB of a spend, and as a share of the weight-clearing fee of
+a spend of the same weight (n/a: weight not binding).}
+\label{tab:feemarket}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Demand & Share & Offered & Used & Greedy loss & Shadow price & \multicolumn{2}{c}{Premium} \\
+\cmidrule(l){7-8}
+ & & & (units) & (\% of opt.) & (sat/unit) & sat/vB & \% \\
+\midrule
+Low & 5\% & 406 & 404 & 0.0032 & 0 & 0 & 0 \\
+Low & 20\% & 1{,}585 & 500 & 0.0017 & 392 [381, 404] & 2.23 & 224 \\
+Low & 50\% & 3{,}785 & 500 & 0 & 1{,}079 [1{,}065, 1{,}093] & 6.13 & n/a \\
+High & 5\% & 951 & 316 & 0.0023 & 0 & 0 & 0 \\
+High & 20\% & 3{,}793 & 500 & 0.0019 & 3{,}113 [3{,}033, 3{,}193] & 17.69 & 135 \\
+High & 50\% & 9{,}126 & 500 & 0.0014 & 7{,}520 [7{,}441, 7{,}599] & 42.73 & 630 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The greedy builder loses at most 0.003\% of the optimal revenue, and about 0.041\% (interval
+0.035--0.046\%) when \SQIsign{} transactions have 1--5 inputs. The shadow price is zero
+whenever the budget constraint is not binding at the optimum. That depends on the mix and on how scarce weight
+is, not only on whether \SQIsign{} demand exceeds $Q$. In the high-demand 5\% scenario the mempool offers about
+951 \SQIsign{} transactions, far more than $Q$, yet the optimum includes only 316: the rest
+pay less than the weight-clearing fee rate, so the budget never binds. Where it binds, the price ranges
+from 392 to 7{,}520\,sat per unit. This is an LP dual, the
+marginal value of one more unit to a revenue-maximizing miner, not a payment rule. In Bitcoin's pay-as-bid market
+it shows up as the gap between the lowest included \SQIsign{} fee rate and that of other transactions, which the
+simulation reproduces. For hoarding it is a lower bound on what an attacker must add per unit to displace honest
+users: at least $500 \times 7{,}520$\,sat $\approx$ 0.038\,BTC per block in the last scenario,
+on top of the fees of Table~\ref{tab:quota}.
+
+\section{Changes since v0.9}
+\label{app:changes}
+ Version~0.9 of this paper was built on Round-2 figures. Three of its
+errors matter: its leaf script committed to no key (\S\ref{sec:opcode}); it described the signature
+structure of first-round \SQIsign{} ($\sigma = (j(E_{com}), R)$ with a KLPT response), not that of
+\SQIsign{}~V2/V3, where the challenge is transmitted and $E_{com}$ is not; and its benchmarks, weights and
+validation budget used Round-2 numbers. Every quantitative claim here is measured on the Round-3 reference
+implementation, cited, derived by stated arithmetic, or marked as hypothetical or synthetic. The full list of
+corrections from v0.9 through this version is in \texttt{CHANGELOG.md} in the accompanying
+kit~\cite{fieldkit26}.
+
+
+%% ═════════════════════════════════════════════════════════════════════════════
+\section{Reproducibility}
+\label{app:repro}
+
+\begin{lstlisting}[escapeinside={(*@}{@*)}]
+git clone --depth 1 --branch nist-v3 https://github.com/SQISign/the-sqisign.git
+cd the-sqisign && git apply ../harness/fieldtest-hooks.patch ../harness/verify-profile.patch
+cmake -B build-rel -DSQISIGN_BUILD_TYPE=broadwell -DCMAKE_BUILD_TYPE=Release
+cmake --build build-rel -j && (cd build-rel && ctest -R p324_3 -E ct)
+cd ../harness && S=../the-sqisign sh build.sh
+./fieldtest bench 300      ./fieldtest dmdc 200     ./fieldtest reuse
+./fieldtest fuzz 60        ./fieldtest malleate 100 ./fieldtest canon 12 12
+./fieldtest vloop 1000     python3 btc_witness.py   python3 canon.py
+./fieldtest negs 300       python3 variants32.py 30            # Sec. (*@\ref{sec:malleability}@*)
+taskset -c 2 ./fieldtest vprof 300                   # Table (*@\ref{tab:vprof}@*)
+taskset -c 2 ./fieldtest reject 300                  # Table (*@\ref{tab:reject}@*) (run alone)
+taskset -c 2 ./fieldtest rejw 300; taskset -c 2 python3 schnorr_reject.py 5000
+python3 block_budget_sim.py                          # Tables (*@\ref{tab:budgetsim}@*), (*@\ref{tab:leafcost}@*)
+python3 success_rule.py                              # Def. (*@\ref{def:sqicost}@*)(ii), v1.4.2
+python3 vprof_whatif.py    python3 econ.py           # App. (*@\ref{app:extra}@*); Secs. (*@\ref{sec:budget}@*), (*@\ref{sec:pricing}@*)
+python3 -m venv .venv && .venv/bin/pip install pulp==2.9.0 highspy
+.venv/bin/python fee_market_sim.py                   # App. (*@\ref{app:feemarket}@*) (synthetic)
+python3 check_numbers.py ../sqisign-btc-v142.tex      # every number above vs raw outputs
+cd ../batch-kit-v3 && FUZZ=125000 sh run_all.sh ../the-sqisign  # Sec. (*@\ref{sec:batch}@*) (needs AVX-512 IFMA)
+python3 ../hdkit/apply_hd.py ../the-sqisign          # key derivation: appends 92 lines
+cd ../hdkit && S=../the-sqisign sh build_hd.sh && ./hdtest hd 300 && python3 hd_wallet_demo.py 10
+\end{lstlisting}
+
+The kit~\cite{fieldkit26} contains the patches, the C harness, the Bitcoin serializer and tapscript evaluator
+with a BIP-360 checker, the block validator, the fee-market model, the key-derivation kit, the 8-lane
+verification code with its capture hooks and differential fuzzer, the raw output of
+every run cited here, and \texttt{CHANGELOG.md} with the corrections since v0.9.
+
+\end{document}

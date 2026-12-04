@@ -1,0 +1,5 @@
+S -> -S on Canon-fixed signatures (second matrix column negated mod 2^197), n=300
+  Canon(sig) verifies:                 300/300
+  -S variant differs from Canon(sig):  300/300
+  -S variant is itself Canon-fixed:    300/300
+  -S variant verifies (official):      300/300

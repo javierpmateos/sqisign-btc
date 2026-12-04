@@ -1,0 +1,11 @@
+DMDC on real SQIsign Round-3 (n=200 messages)
+  P1 determinism (two stateless signers, same seed+msg -> identical sig): 200/200
+  P1b identical E_com across the two signers:                           200/200
+  P2 DMDC signatures verify under UNMODIFIED verifier:                  200/200
+  P3 msg differs by 1 bit -> different sig:                             200/200
+  P3b msg differs by 1 bit -> different E_com:                          200/200
+  P4 different sk_seed, same msg -> different E_com:                    200/200
+  P5 randomized baseline differs from DMDC sig:                         200/200
+  P6 hedged DMDC verifies:                                              200/200
+  P6b hedged DMDC differs from pure DMDC:                               200/200
+  mean sign time: DMDC 43.60 ms vs randomized 43.93 ms

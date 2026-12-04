@@ -1,0 +1,75 @@
+diff --git a/src/common/generic/prng.c b/src/common/generic/prng.c
+index ebc8e67..abff3ce 100644
+--- a/src/common/generic/prng.c
++++ b/src/common/generic/prng.c
+@@ -29,11 +29,27 @@ static SQISIGN_THREAD_LOCAL prng_root_t prng_root;
+ 
+ SQISIGN_THREAD_LOCAL prng_domain_ctx_t PRNG_default_domain;
+ 
++// ---- FIELD-TEST HOOK (sqisign-btc DMDC experiments; not part of upstream) ----
++// If set, the next prng_seed() uses this 48-byte root seed instead of randombytes(), then forgets it.
++static SQISIGN_THREAD_LOCAL unsigned char prng_override_seed[PRNG_SEED_BYTES];
++static SQISIGN_THREAD_LOCAL int prng_override_set = 0;
++void
++sqisign_fieldtest_set_next_seed(const unsigned char seed[PRNG_SEED_BYTES])
++{
++    memcpy(prng_override_seed, seed, PRNG_SEED_BYTES);
++    prng_override_set = 1;
++}
++// ---- END HOOK ----
++
+ int
+ prng_seed(void)
+ {
+     prng_root.seeded = 0;
+-    if (randombytes(prng_root.seed, PRNG_SEED_BYTES) != 0) {
++    if (prng_override_set) {
++        memcpy(prng_root.seed, prng_override_seed, PRNG_SEED_BYTES);
++        sqisign_secure_clear(prng_override_seed, PRNG_SEED_BYTES);
++        prng_override_set = 0;
++    } else if (randombytes(prng_root.seed, PRNG_SEED_BYTES) != 0) {
+         prng_clear();
+         return -1;
+     }
+diff --git a/src/signature/ref/lvlx/sign.c b/src/signature/ref/lvlx/sign.c
+index 5745db9..108a162 100644
+--- a/src/signature/ref/lvlx/sign.c
++++ b/src/signature/ref/lvlx/sign.c
+@@ -189,9 +189,17 @@ compute_and_set_basis_change_matrix(signature_t *sig,
+     // Finalise the matrices
+ }
+ 
++// ---- FIELD-TEST PROBES (timing + commitment curve export) ----
++#include <x86intrin.h>
++uint64_t sqisign_fieldtest_commit_cycles = 0;
++uint64_t sqisign_fieldtest_total_cycles = 0;
++unsigned char sqisign_fieldtest_last_Ecom[FP2_ENCODED_BYTES];
++// ---- END PROBES ----
++
+ int
+ protocols_sign(signature_t *sig, const public_key_t *pk, secret_key_t *sk, const unsigned char *m, size_t l)
+ {
++    uint64_t t_start = __rdtsc();
+     if (prng_seed() != 0)
+         return 0;
+ 
+@@ -244,7 +252,12 @@ protocols_sign(signature_t *sig, const public_key_t *pk, secret_key_t *sk, const
+     prng_domain_seed(&prng_commit_domain, DS_COMMITMENT_DOMAIN);
+ 
+     // computing the commitment
++    uint64_t t_c0 = __rdtsc();
+     ret = commit(&Ecom_Eaux.E1, &Ecom_Eaux.B1, &ideal_commit, &prng_commit_domain);
++    sqisign_fieldtest_commit_cycles = __rdtsc() - t_c0;
++    {
++        fp2_encode(sqisign_fieldtest_last_Ecom, &Ecom_Eaux.E1.A); // exactly what hash_to_challenge absorbs
++    }
+     prng_domain_clear(&prng_commit_domain);
+     // should never fail
+     assert(ret);
+@@ -371,5 +384,6 @@ protocols_sign(signature_t *sig, const public_key_t *pk, secret_key_t *sk, const
+         sig, &Eaux2_Echall2.B1, &Eaux2_Echall2.B2, &Eaux2_Echall2.E1, &Eaux2_Echall2.E2, reduced_order);
+ err:;
+     prng_clear();
++    sqisign_fieldtest_total_cycles = __rdtsc() - t_start;
+     return ret;
+ }

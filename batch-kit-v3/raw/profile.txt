@@ -1,0 +1,13 @@
+decode + prechecks (scalar)                0.002 Mcyc/sig   0.1%
+basis E_pk (8-lane)                        0.059 Mcyc/sig   3.4%
+ladder + 1D chain (8-lane)                 0.147 Mcyc/sig   8.4%
+normalize E_chall (scalar)                 0.008 Mcyc/sig   0.4%
+bases E_chall, E_aux (8-lane)              0.082 Mcyc/sig   4.7%
+bi-scalar + kernel + gluing prep (scalar)  0.330 Mcyc/sig  18.8%
+gluing ladders (8-lane)                    0.203 Mcyc/sig  11.6%
+rest of gluing + setup (scalar)            0.025 Mcyc/sig   1.4%
+195 generic steps (8-lane)                 0.886 Mcyc/sig  50.5%
+splitting + hash (scalar)                  0.011 Mcyc/sig   0.6%
+total 1.754 Mcyc/sig
+  traces 0.013 | bisc8 x2 0.306 | ec_mul fallback + checks 0.000 | gluing prep (normalise, 1 inversion) 0.000 | copies etc 0.000 Mcyc/sig
+  gluing_compute 0.000 | generic setup 0.000 | splitting 0.004 | hash 0.003 Mcyc/sig

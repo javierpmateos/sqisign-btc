@@ -1,0 +1,20 @@
+# WSL2, AMD Ryzen 7 7435HS, 2026-11-27
+Public child-key derivation on SQIsign Round 3 (n=300 tweaks, one parent)
+  public derivation succeeded (pk only):                 300/300
+  secret derivation succeeded (sk + tweak):              300/300
+  both routes give the SAME 83-byte child pk:            300/300
+  public derivation deterministic:                       300/300
+  child pk != parent pk / != previous child:             300/300  300/300
+  child signature verifies under publicly derived pk:    300/300   (unmodified verifier)
+  same signature rejected under parent / under sibling:  300/300  300/300
+public derive (pk only)    median    1.332 ms  IQR [  1.291,   1.406]  min   1.246  max   2.522  (n=300)
+secret derive (sk)         median   16.967 ms  IQR [ 15.968,  18.422]  min  14.141  max  29.256  (n=300)
+sign with child sk         median   51.589 ms  IQR [ 47.976,  55.909]  min  42.317  max  90.743  (n=300)
+verify under child pk      median    6.122 ms  IQR [  5.964,   6.435]  min   5.819  max  22.997  (n=300)
+  depth 1: routes agree and signature verifies: yes
+  depth 2: routes agree and signature verifies: yes
+  depth 3: routes agree and signature verifies: yes
+  depth 4: routes agree and signature verifies: yes
+  depth 5: routes agree and signature verifies: yes
+RESULT: PASS
+exit=0

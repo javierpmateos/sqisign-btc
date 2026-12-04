@@ -1,0 +1,8 @@
+sizes: pk=83 B  sk=270 B  sig=200 B
+keygen                     median    12.938 ms  IQR [  11.785,   15.918]  min   10.583  max   33.990  (n=300)
+sign                       median    38.635 ms  IQR [  34.591,   47.887]  min   29.711  max   89.359  (n=300)
+verify                     median     4.461 ms  IQR [   4.314,    5.076]  min    4.127  max   10.140  (n=300)
+sign (TSC Mcyc)            median    81.128 Mc  IQR [  72.637,  100.557]  min   62.391  max  187.646  (n=300)
+verify (TSC Mcyc)          median     9.368 Mc  IQR [   9.059,   10.660]  min    8.668  max   21.294  (n=300)
+commit share of sign       median    28.043 %   IQR [  25.560,   30.155]  min   17.140  max   43.383  (n=300)
+failures: 0

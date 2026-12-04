@@ -1,0 +1,15 @@
+valid (unchanged)                 31493 items, reference accepts    31493
+message bit                        7109 items, reference accepts        0
+signature bit (any)                7214 items, reference accepts       16
+matrix entry bit                   7224 items, reference accepts       42
+matrix top bits 196-197            7193 items, reference accepts     2451
+hint bytes                         7154 items, reference accepts       30
+E_aux bytes                        7122 items, reference accepts       34
+challenge bytes                    7281 items, reference accepts       31
+public-key bit                     7081 items, reference accepts        0
+other key                          7280 items, reference accepts       38
+random signature                   7316 items, reference accepts        0
+all-zero / all-0xff sig            7182 items, reference accepts        0
+two-bit sig + message              7230 items, reference accepts        0
+matrix entry swapped/negated       7121 items, reference accepts     1874
+TOTAL 125000 items, disagreements 0

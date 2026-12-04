@@ -1,0 +1,2 @@
+8-lane gluing ladders: 0.282 Mcyc per signature (780 xDBLADD; 361 cyc each)
+gluing ladders (4 kernel points x 5 levels, P1 and P2): 200/200 signatures exact match

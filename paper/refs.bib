@@ -1,0 +1,893 @@
+% ============================================================
+% refs.bib — SQIsign-BTC v0.8
+% ============================================================
+
+@inproceedings{shor94,
+  author    = {Peter W. Shor},
+  title     = {Algorithms for Quantum Computation: Discrete Logarithms and Factoring},
+  booktitle = {35th Annual Symposium on Foundations of Computer Science ({FOCS})},
+  pages     = {124--134},
+  publisher = {IEEE},
+  year      = {1994},
+  doi       = {10.1109/SFCS.1994.365700}
+}
+
+@inproceedings{grover96,
+  author    = {Lov K. Grover},
+  title     = {A Fast Quantum Mechanical Algorithm for Database Search},
+  booktitle = {28th Annual {ACM} Symposium on Theory of Computing ({STOC})},
+  pages     = {212--219},
+  publisher = {ACM},
+  year      = {1996},
+  doi       = {10.1145/237814.237866}
+}
+
+@inproceedings{roetteler17,
+  author    = {Martin R{\"o}tteler and Michael Naehrig and Krysta M. Svore and Kristin Lauter},
+  title     = {Quantum Resource Estimates for Computing Elliptic Curve Discrete Logarithms},
+  booktitle = {Advances in Cryptology -- {ASIACRYPT} 2017},
+  series    = {LNCS},
+  volume    = {10625},
+  pages     = {241--270},
+  publisher = {Springer},
+  year      = {2017},
+  doi       = {10.1007/978-3-319-70697-9_9}
+}
+
+@misc{gidney2025,
+  author       = {Craig Gidney},
+  title        = {Tracking the Cost of Quantum Factoring},
+  howpublished = {arXiv preprint arXiv:2505.15917},
+  year         = {2025},
+  month        = may
+}
+
+@misc{dallaire2025,
+  author       = {Pierre-Luc Dallaire-Demers and others},
+  title        = {Quantum Resource Estimates for Attacking secp256k1},
+  howpublished = {arXiv preprint arXiv:2508.14011},
+  year         = {2025},
+  month        = aug,
+  note         = {First plausible {CRQC} window for secp256k1: 2027--2033 under optimistic assumptions}
+}
+
+@misc{sqisign2025,
+  author       = {Maxime Aardal and others},
+  title        = {{SQIsign}: Algorithm Specifications and Supporting Documentation (Version 2.0)},
+  howpublished = {{NIST} Post-Quantum Cryptography Competition, Round 2 Submission},
+  year         = {2025},
+  url          = {https://sqisign.org}
+}
+
+@misc{sqisign1,
+  author       = {Jorge Chavez-Saab and others},
+  title        = {{SQIsign}: Algorithm Specifications and Supporting Documentation (Version 1.0)},
+  howpublished = {{NIST} Post-Quantum Cryptography Competition Submission},
+  year         = {2023},
+  url          = {https://sqisign.org}
+}
+
+@misc{abr25,
+  author       = {Marius A. Aardal and Andrea Basso and Doreen Riepel},
+  title        = {The Algebraic Isogeny Model: A General Model with Applications to
+                  {SQIsign} and Key Exchanges},
+  howpublished = {Cryptology ePrint Archive, Report 2026/032},
+  year         = {2026},
+  note         = {Introduces the Algebraic Isogeny Model ({AIM}) and proves
+                  {SQIsign} is {EUF-CMA} secure in the {AIM}+{QROM},
+                  resolving a long-standing open problem},
+  url          = {https://eprint.iacr.org/2026/032}
+}
+
+@misc{abd25,
+  author       = {Marius A. Aardal and Andrea Basso and Luca {De Feo}
+                  and Sikhar Patranabis and Benjamin Wesolowski},
+  title        = {A Complete Security Proof of {SQIsign}},
+  howpublished = {Advances in Cryptology -- {CRYPTO} 2025,
+                  Lecture Notes in Computer Science, vol.~16005, pp.~190--222},
+  year         = {2025},
+  note         = {First complete {EUF-CMA} security proof of {SQIsign} in the {ROM};
+                  introduces Fiat--Shamir with hints framework},
+  url          = {https://eprint.iacr.org/2025/379}
+}
+
+@misc{qapp2025,
+  author       = {J. S. Bobrysheva and A. S. Zelenetsky and V. V. Davydov},
+  title        = {Survey of Isogeny-Based Signature Schemes Resistant to the Castryck--Decru Attack},
+  howpublished = {{QApp} Technical Report},
+  year         = {2025},
+  note         = {{SQIsignV2} benchmarks: verify 1.5\,ms, sign 29.8\,ms, keygen 12.7\,ms
+                  on Intel Core i7-13700K at {NIST-I}; total pk+sig = 213\,bytes}
+}
+
+@misc{cd22,
+  author       = {Wouter Castryck and Thomas Decru},
+  title        = {An Efficient Key Recovery Attack on {SIDH}},
+  howpublished = {Cryptology ePrint Archive, Report 2022/975},
+  year         = {2022},
+  doi          = {10.1007/978-3-031-30589-4_15},
+  url          = {https://eprint.iacr.org/2022/975}
+}
+
+@misc{mm22,
+  author       = {Luciano Maino and Chloe Martindale},
+  title        = {An Attack on {SIDH} with Arbitrary Starting Curve},
+  howpublished = {Cryptology ePrint Archive, Report 2022/1026},
+  year         = {2022},
+  url          = {https://eprint.iacr.org/2022/1026}
+}
+
+@misc{rob22,
+  author       = {Damien Robert},
+  title        = {Breaking {SIDH} in Polynomial Time},
+  howpublished = {Cryptology ePrint Archive, Report 2022/1038},
+  year         = {2022},
+  doi          = {10.1007/978-3-031-30589-4_17},
+  url          = {https://eprint.iacr.org/2022/1038}
+}
+
+@techreport{slhdsa2023,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Stateless Hash-Based Digital Signature Standard ({SLH-DSA})},
+  number      = {FIPS 205},
+  institution = {NIST},
+  year        = {2024},
+  month       = aug,
+  url         = {https://csrc.nist.gov/pubs/fips/205/final}
+}
+
+@techreport{mldsa2024,
+  author      = {{National Institute of Standards and Technology}},
+  title       = {Module-Lattice-Based Digital Signature Standard ({ML-DSA})},
+  number      = {FIPS 204},
+  institution = {NIST},
+  year        = {2024},
+  month       = aug,
+  url         = {https://csrc.nist.gov/pubs/fips/204/final}
+}
+
+@misc{bip341,
+  author       = {Pieter Wuille and Jonas Nick and Anthony Towns},
+  title        = {{BIP} 341: Taproot: {SegWit} Version 1 Spending Rules},
+  howpublished = {Bitcoin Improvement Proposal},
+  year         = {2020},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0341.mediawiki}
+}
+
+@misc{bip342,
+  author       = {Pieter Wuille and Jonas Nick and Anthony Towns},
+  title        = {{BIP} 342: Validation of Taproot Scripts},
+  howpublished = {Bitcoin Improvement Proposal},
+  year         = {2020},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki}
+}
+
+@misc{bip340,
+  author       = {Pieter Wuille and Jonas Nick and Tim Ruffing},
+  title        = {{BIP} 340: Schnorr Signatures for secp256k1},
+  howpublished = {Bitcoin Improvement Proposal},
+  year         = {2020},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0340.mediawiki}
+}
+
+@misc{bip32,
+  author       = {Pieter Wuille},
+  title        = {{BIP} 32: Hierarchical Deterministic Wallets},
+  howpublished = {Bitcoin Improvement Proposal},
+  year         = {2012},
+  url          = {https://github.com/bitcoin/bips/blob/master/bip-0032.mediawiki}
+}
+
+@misc{bip360,
+  author       = {Hunter Beast and Ethan Heilman and Isabel Foxen Duke},
+  title        = {{BIP} 360: Pay-to-{M}erkle-{R}oot ({P2MR})},
+  howpublished = {Bitcoin Improvement Proposal (Draft)},
+  year         = {2024},
+  note         = {Originally P2QRH (2024); renamed P2MR (2026).
+                  Removed {SQIsign} on 2025-01-20 citing verification performance concerns},
+  url          = {https://bip360.org/bip360.html}
+}
+
+@misc{ruffing2025,
+  author       = {Tim Ruffing},
+  title        = {The Post-Quantum Security of {Bitcoin}'s {Taproot}
+                  as a Commitment Scheme},
+  howpublished = {Cryptology ePrint Archive, Report 2025/1307},
+  year         = {2025},
+  note         = {Formal proof that {Taproot} commitments are post-quantum
+                  binding and hiding; also specifies a script-path-only
+                  deployment strategy for quantum-resistant {Bitcoin} signatures},
+  url          = {https://eprint.iacr.org/2025/1307}
+}
+
+@misc{chaincode2025pq,
+  author       = {{Chaincode Labs}},
+  title        = {Analyzing Post-Quantum Exposure of the {Bitcoin} {UTXO} Set},
+  howpublished = {Technical Report},
+  year         = {2025},
+  note         = {Approximately 25\% of circulating supply in {UTXOs} with exposed public keys}
+}
+
+@misc{heilman2026ml,
+  author       = {Ethan Heilman},
+  title        = {{[bitcoin-dev]} Algorithm Agility and Post-Quantum Signature Selection},
+  howpublished = {Bitcoin Development Mailing List},
+  year         = {2026},
+  month        = feb,
+  note         = {Introduces everyday/backup signature framework;
+                  positions {SQIsign} as target everyday signature in 3--5 year horizon},
+  url          = {https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2026-February/}
+}
+
+@misc{conduition2026ml,
+  author       = {conduition},
+  title        = {{[bitcoin-dev]} {SQIsign} Maturity and Isogeny-{Taproot} Constructions},
+  howpublished = {Bitcoin Development Mailing List},
+  year         = {2026},
+  month        = feb,
+  note         = {Observes {SQIsign} not yet ready for opcode {BIP} due to
+                  immaturity; announces forthcoming article on keypath-isogeny constructions},
+  url          = {https://lists.linuxfoundation.org/pipermail/bitcoin-dev/2026-February/}
+}
+
+@misc{kudinov2025,
+  author       = {Mikhail Kudinov and Jonas Nick},
+  title        = {Hash-Based Signature Schemes for {Bitcoin}'s Post-Quantum Future},
+  howpublished = {Cryptology ePrint Archive, Report 2025/2203},
+  year         = {2025},
+  url          = {https://eprint.iacr.org/2025/2203},
+  note         = {Shows {BIP-32} non-hardened derivation is fundamentally
+                  incompatible with stateful hash-based signatures}
+}
+
+@misc{nick2025shrincs,
+  author       = {Nick, Jonas},
+  title        = {{SHRINCS}: 324-byte stateful post-quantum signatures with static backups},
+  howpublished = {Delving Bitcoin (user \texttt{jonasnick})},
+  year         = {2025},
+  month        = dec,
+  url          = {https://delvingbitcoin.org/t/shrincs-324-byte-stateful-post-quantum-signatures-with-static-backups/2158},
+  note         = {Posted 11 December 2025. 324-byte \emph{stateful} signatures at $q=1$ (292-byte WOTS+C plus $16q$-byte path, plus 16); stateless fallback 3--8\,KB depending on parameters; 16-byte public key at NIST level~1}
+}
+
+@misc{mateos2026,
+  author       = {Javier Mateos},
+  title        = {{WOTS-Tree}: Stateful Hash-Based Signatures for {Bitcoin}},
+  howpublished = {Cryptology ePrint Archive, Report 2026/374},
+  year         = {2026},
+  month        = feb,
+  url          = {https://eprint.iacr.org/2026/374},
+  note         = {675-byte signatures (1,024 leaves) or 353-byte (single-use);
+                  integrates as {BIP-341} tapscript leaf; stateful}
+}
+
+@misc{p2trh2025,
+  author       = {Ethan Heilman and others},
+  title        = {{P2TRH}: Pay-to-Taproot-Hash for Post-Quantum Key-Path Security},
+  howpublished = {Bitcoin Development Mailing List},
+  year         = {2025},
+  note         = {Hashes the {Taproot} internal key to prevent quantum key recovery;
+                  complementary to script-path post-quantum approaches}
+}
+
+@inproceedings{alk20,
+  author    = {Nabil Alkeilani Alkadri and Rachid El Bansarkhani and Johannes Buchmann},
+  title     = {Post-Quantum {HD} Wallet Incompatibility: {BIP-32} Non-Hardened
+               Derivation Is Quantum-Insecure},
+  booktitle = {{ACM} Conference on Computer and Communications Security ({CCS}) 2020},
+  year      = {2020},
+  note      = {Shor's algorithm recovers parent key from parent public key in non-hardened paths}
+}
+
+@inproceedings{das24,
+  author    = {Sumon Das and others},
+  title     = {Isogeny-Based Threshold {HD} Wallets},
+  booktitle = {{ASIACCS} 2024},
+  year      = {2024},
+  note      = {Builds isogeny-based threshold {HD} wallets;
+               single-key non-threshold case left open}
+}
+
+@misc{pisignhd,
+  author       = {Samuel Dobson and Steven D. Galbraith},
+  title        = {{PIsignHD}: Offline/Online Signatures from Supersingular Isogenies},
+  howpublished = {Cryptology ePrint Archive},
+  year         = {2024}
+}
+
+@inproceedings{fiatshamir86,
+  author    = {Amos Fiat and Adi Shamir},
+  title     = {How to Prove Yourself: Practical Solutions to Identification
+               and Signature Problems},
+  booktitle = {Advances in Cryptology -- {CRYPTO} 1986},
+  series    = {LNCS},
+  volume    = {263},
+  pages     = {186--194},
+  publisher = {Springer},
+  year      = {1987},
+  doi       = {10.1007/3-540-47721-7_12}
+}
+
+@inproceedings{bon11,
+  author    = {Dan Boneh and {\"O}zg{\"u}r Dagdelen and Marc Fischlin and
+               Anja Lehmann and Christian Schaffner and Mark Zhandry},
+  title     = {Random Oracles in a Quantum World},
+  booktitle = {Advances in Cryptology -- {ASIACRYPT} 2011},
+  series    = {LNCS},
+  volume    = {7073},
+  pages     = {41--69},
+  publisher = {Springer},
+  year      = {2011},
+  doi       = {10.1007/978-3-642-25385-0_3}
+}
+
+@misc{rfc5869,
+  author       = {Hugo Krawczyk and Pasi Eronen},
+  title        = {{HMAC}-based Extract-and-Expand Key Derivation Function ({HKDF})},
+  howpublished = {{RFC} 5869},
+  year         = {2010},
+  month        = may,
+  url          = {https://www.rfc-editor.org/rfc/rfc5869}
+}
+
+@misc{rfc8391,
+  author       = {Andreas H{\"u}lsing and Denis Butin and Stefan-Lukas Gazdag
+                  and Joost Rijneveld and Aziz Mohaisen},
+  title        = {{XMSS}: e{X}tended {M}erkle Signature Scheme},
+  howpublished = {{RFC} 8391},
+  year         = {2018},
+  url          = {https://www.rfc-editor.org/rfc/rfc8391}
+}
+
+@book{durrett,
+  author    = {Rick Durrett},
+  title     = {Probability: Theory and Examples},
+  edition   = {5th},
+  publisher = {Cambridge University Press},
+  year      = {2019},
+  doi       = {10.1017/9781108591034}
+}
+
+@misc{apressqi,
+  author       = {Maria Corte-Real Santos and Jonathan Komada Eriksen
+                  and Michael Meyer and Krijn Reijnders},
+  title        = {{Apr\`{e}sSQI}: Extra Fast Verification for {SQIsign}
+                  Using Extension-Field Signing},
+  howpublished = {Cryptology ePrint Archive, Report 2023/1559},
+  year         = {2023},
+  url          = {https://eprint.iacr.org/2023/1559},
+  note         = {Sub-millisecond verification via extension-field techniques}
+}
+
+@misc{rfc6979,
+  author    = {Thomas Pornin},
+  title     = {{RFC~6979}: Deterministic Usage of the Digital Signature Algorithm ({DSA}) and Elliptic Curve Digital Signature Algorithm ({ECDSA})},
+  howpublished = {Internet Engineering Task Force},
+  year      = {2013},
+  note      = {\url{https://tools.ietf.org/html/rfc6979}}
+}
+
+@misc{rfc8032,
+  author    = {Simon Josefsson and Ilari Liusvaara},
+  title     = {{RFC~8032}: Edwards-Curve Digital Signature Algorithm ({EdDSA})},
+  howpublished = {Internet Engineering Task Force},
+  year      = {2017},
+  note      = {\url{https://tools.ietf.org/html/rfc8032}}
+}
+
+@inproceedings{bellare1996,
+  author    = {Mihir Bellare and Ran Canetti and Hugo Krawczyk},
+  title     = {Keying Hash Functions for Message Authentication},
+  booktitle = {Advances in Cryptology -- {CRYPTO} 1996},
+  series    = {LNCS},
+  volume    = {1109},
+  pages     = {1--15},
+  year      = {1996},
+  publisher = {Springer}
+}
+
+@misc{cci24,
+  author    = {Castryck, Wouter and Chen, Ming and Invernizzi, Riccardo and
+               Lorenzon, Giulia and Vercauteren, Frederik},
+  title     = {Breaking and Repairing {SQIsign2D-East}},
+  howpublished = {Cryptology ePrint Archive, Report 2024/1453},
+  year      = {2024},
+  url       = {https://eprint.iacr.org/2024/1453},
+  note      = {Identifies key recovery attack on {SQIsign2D-East} reducing
+               security from $\lambda$ to $\lambda/2$; repaired variant
+               (published ASIACRYPT~2024) is safe. \SQIsignBTC{} uses
+               {SQIsign2D-West} (eprint 2024/760) exclusively.}
+}
+
+@article{webber2022,
+  author    = {Webber, Mark and others},
+  title     = {The impact of hardware specifications on reaching quantum advantage in the fault tolerant regime},
+  journal   = {AVS Quantum Science},
+  volume    = {4},
+  number    = {1},
+  year      = {2022},
+  note      = {Estimate: $317\times 10^6$ physical qubits to break 256-bit ECC within one hour, $13\times 10^6$ within one day (surface code, 1\,$\mu$s cycle, $10^{-3}$ error)}
+}
+
+@misc{gidney2021,
+  author    = {Gidney, Craig and Eker{\aa}, Martin},
+  title     = {How to factor 2048 bit {RSA} integers in 8 hours using 20 million noisy qubits},
+  howpublished = {npj Quantum Information 7, 50},
+  year      = {2021}
+}
+
+@inproceedings{zhandry2012,
+  author    = {Mark Zhandry},
+  title     = {How to Construct Quantum Random Functions},
+  booktitle = {53rd {IEEE} Annual Symposium on Foundations of Computer Science ({FOCS})},
+  pages     = {679--687},
+  year      = {2012},
+  publisher = {IEEE Computer Society}
+}
+
+@inproceedings{mukherjee2025spa,
+  author       = {Anisha Mukherjee and Maciej Czuprynko and David Jacquemin
+                  and P\'eter Kutas and Sujoy Sinha Roy},
+  title        = {Simple Power Analysis Attack on {SQIsign}},
+  booktitle    = {Progress in Cryptology -- {AFRICACRYPT} 2025},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {15651},
+  pages        = {245--269},
+  publisher    = {Springer},
+  year         = {2025},
+  note         = {First {SPA} side-channel attack on {SQIsign},
+                  targeting {Cornacchia}'s algorithm in the quaternion module;
+                  implementations not in constant time},
+  url          = {https://eprint.iacr.org/2025/830}
+}
+
+@inproceedings{lee2024fault,
+  author       = {Jeonghwan Lee and Donghoe Heo and Hyeonhak Kim and
+                  Gyusang Kim and Suhri Kim and Heeseok Kim and Seokhie Hong},
+  title        = {Fault Attack on {SQIsign}},
+  booktitle    = {Post-Quantum Cryptography -- {PQCrypto} 2024},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {14772},
+  pages        = {54--76},
+  publisher    = {Springer},
+  year         = {2024},
+  note         = {First fault attack on {SQIsign}; targets ideal generator in commitment
+                  phase; key recovery for both deterministic and randomized versions;
+                  discusses countermeasures},
+  url          = {https://eprint.iacr.org/2024/581}
+}
+
+@misc{renan2024sqiasign,
+  author       = {Farzin Renan and P{\'e}ter Kutas},
+  title        = {{SQIAsignHD}: {SQIsignHD} Adaptor Signature},
+  howpublished = {Cryptology ePrint Archive, Report 2024/561},
+  year         = {2024},
+  note         = {Quantum-resistant adaptor signature for payment channels
+                  using {SQIsignHD}; enables atomic swaps and {Lightning}-style
+                  off-chain payments with isogeny-based security},
+  url          = {https://eprint.iacr.org/2024/561}
+}
+
+}
+
+@misc{kim2025fixed,
+  author       = {Won Kim and Jeonghwan Lee and Hyeonhak Kim and Changmin Lee},
+  title        = {{SQIsign} with Fixed-Precision Integer Arithmetic},
+  howpublished = {Cryptology ePrint Archive (preprint)},
+  year         = {2025},
+  institution  = {Korea University},
+  note         = {Proves explicit uniform worst-case bounds for all quaternion
+                  operations in {SQIsign} {KeyGen} and {Sign}; presents first
+                  implementation without {GMP} (fixed-precision), enabling
+                  constant-time and embedded-friendly implementations;
+                  45\%/44\%/44.5\% tighter bound via modified {IdealMultiplication}
+                  at {NIST-I/III/V}; {Cortex-M4} port listed as future work}
+}
+
+@inproceedings{dartois2024sqisignhd,
+  author       = {Pierrick Dartois and Antonin Leroux and Damien Robert
+                  and Benjamin Wesolowski},
+  title        = {{SQIsignHD}: New Dimensions in Cryptography},
+  booktitle    = {Advances in Cryptology -- {EUROCRYPT} 2024},
+  series       = {Lecture Notes in Computer Science},
+  volume       = {14651},
+  pages        = {3--32},
+  publisher    = {Springer},
+  year         = {2024},
+  note         = {Introduces isogeny-based signatures via Kani's Lemma and
+                  dimension-4 abelian varieties; achieves 109-byte signatures
+                  and 65-byte public keys at {NIST-I}; signing approx. 28ms},
+  doi          = {10.1007/978-3-031-58751-1\_1}
+}
+
+%% ───────────── Added in v1.0 (SQIsign Round 3 and 2026 developments) ─────────────
+@techreport{sqisign3,
+  author      = {Aardal, Marius A. and Adj, Gora and Aranha, Diego F. and Basso, Andrea and others},
+  title       = {{SQIsign}: Algorithm Specifications and Supporting Documentation, Version 3.0},
+  institution = {NIST Post-Quantum Cryptography Additional Signatures, Round 3 submission},
+  year        = {2026},
+  month       = sep,
+  note        = {September 1, 2026. \url{https://sqisign.org/spec/sqisign-20260901.pdf}}
+}
+@misc{sqisignrepo,
+  author       = {{The SQIsign team}},
+  title        = {the-sqisign: Reference Implementation of {SQIsign}, Round 3},
+  howpublished = {\url{https://github.com/SQISign/the-sqisign}, tag \texttt{nist-v3}, commit \texttt{6d017708db403bf83977fa70770fc4f7f9e9ff21}},
+  year         = {2026}
+}
+@misc{sqisignweb,
+  author       = {{The SQIsign team}},
+  title        = {{SQIsign} --- performance table (keygen/sign/verify megacycles by platform)},
+  howpublished = {\url{https://sqisign.org/}},
+  note         = {Accessed November 3, 2026},
+  year         = {2026}
+}
+@techreport{nistir8610,
+  author      = {Alagic, Gorjan and Bros, Maxime and Ciadoux, Pierre and Dang, Quynh and Dang, Thinh and Kelsey, John and Lichtinger, Jacob and Liu, Yi-Kai and Miller, Carl and Moody, Dustin and Peralta, Rene and Perlner, Ray and Robinson, Angela and Silberg, Hamilton and Smith-Tone, Daniel and Waller, Noah},
+  title       = {Status Report on the Second Round of the Additional Digital Signature Schemes for the {NIST} Post-Quantum Cryptography Standardization Process},
+  institution = {National Institute of Standards and Technology},
+  number      = {NIST IR 8610},
+  year        = {2026},
+  month       = may,
+  doi         = {10.6028/NIST.IR.8610}
+}
+@misc{nist2026r3,
+  author       = {{National Institute of Standards and Technology}},
+  title        = {{NIST} Advances 9 Candidates to the 3rd Round of {PQC} Additional Digital Signatures},
+  howpublished = {\url{https://csrc.nist.gov/News/2026/nist-advances-9-candidates-to-the-3rd-round-of-pqc}},
+  year         = {2026},
+  month        = may
+}
+@misc{wes26,
+  author       = {Wesolowski, Benjamin},
+  title        = {Solving the supersingular isogeny problem in time and memory $p^{1/3+o(1)}$},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1486},
+  year         = {2026},
+  note         = {Heuristic algorithm (smoothness assumption). \url{https://eprint.iacr.org/2026/1486}}
+}
+@misc{udo26,
+  author       = {Udovenko, Aleksei},
+  title        = {Solving the supersingular isogeny problem in time $p^{2/5+o(1)}$ using bivariate multipoint evaluation},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1575},
+  year         = {2026},
+  note         = {Unconditional; time and memory $p^{2/5+o(1)}$}
+}
+@misc{uncond13,
+  author       = {Delgado, Jos{\'e} Luis},
+  title        = {The Supersingular Isogeny Problem in Time and Memory $p^{1/3+o(1)}$, Unconditionally},
+  howpublished = {arXiv:2609.22018},
+  year         = {2026}
+}
+@misc{mamah26,
+  author       = {Mamah, Maher},
+  title        = {Concrete Security Assessment of Isogeny-based Cryptography with the new Isogeny-Path algorithm},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1821},
+  year         = {2026}
+}
+@misc{ray26aux,
+  author       = {Ray, Dustin},
+  title        = {Auxiliary Isogeny Freedom in {SQIsign}'s Two-Dimensional Representation},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1305},
+  year         = {2026},
+  note         = {Version of October 5, 2026; same text circulated as an Anchorage Digital whitepaper (July 2026)}
+}
+@misc{boundary26,
+  author       = {{TheDarkLightX}},
+  title        = {{SQIsign} verification-boundary study: signature-length authority and representation canonicality},
+  howpublished = {\url{https://github.com/TheDarkLightX/sqisign-verification-boundary}},
+  note         = {Status of 28 October 2026. Software repository, not peer reviewed},
+  year         = {2026}
+}
+@misc{bip360draft,
+  author       = {Beast, Hunter and Heilman, Ethan and Foxen Duke, Isabel},
+  title        = {{BIP} 360: Pay to {Merkle} Root ({P2MR})},
+  howpublished = {Bitcoin Improvement Proposal, Draft, version 0.12.1 (2026-07-24). \url{https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki}},
+  year         = {2026},
+  note         = {Depth-zero script trees anyone-can-spend since version 0.12.0 (2026-06-18)}
+}
+@misc{checkshrincs26,
+  author       = {Nick, Jonas},
+  title        = {{OP\_CHECKSHRINCS}: A Hash-Based Signature Opcode for Post-Quantum {Bitcoin}},
+  howpublished = {Blockstream blog},
+  year         = {2026},
+  month        = may,
+  url          = {https://blog.blockstream.com/op_checkshrincs-a-hash-based-signature-opcode-for-post-quantum-bitcoin/},
+  note         = {Published 12 May 2026. Signatures $\approx$580\,B (stateful compact path), $\approx$4{,}336\,B stateless with a $2^{32}$ budget, $\approx$4{,}496\,B stateless with a $2^{40}$ budget; no public-key size given}
+}
+@misc{shrincsbip26,
+  author       = {conduition},
+  title        = {{SHRINCS}: an efficient hash-based signature scheme for {Bitcoin} (first draft {BIP})},
+  howpublished = {Bitcoin Development Mailing List, 26 August 2026; draft at \url{https://github.com/SHRINCS/shrincs-bip}},
+  year         = {2026},
+  month        = aug,
+  note         = {Unnumbered draft, not yet submitted. 48-byte public keys; stateful signatures 548--4{,}619 bytes; stateless signatures 5{,}777 bytes (5{,}776-byte SLH-DSA part plus one indicator byte)}
+}
+@misc{fieldkit26,
+  author       = {Mateos, Javier},
+  title        = {{SQIsign-BTC} field-test kit for {SQIsign} Round 3},
+  howpublished = {Accompanying artifact: \texttt{sqisign-btc-fieldtests-r3.zip}},
+  year         = {2026}
+}
+@inproceedings{simmons84,
+  author       = {Simmons, Gustavus J.},
+  title        = {The Prisoners' Problem and the Subliminal Channel},
+  booktitle    = {Advances in Cryptology -- CRYPTO '83},
+  publisher    = {Plenum Press},
+  pages        = {51--67},
+  year         = {1984}
+}
+@inproceedings{youngyung96,
+  author       = {Young, Adam and Yung, Moti},
+  title        = {The Dark Side of ``Black-Box'' Cryptography, or: Should We Trust {Capstone}?},
+  booktitle    = {Advances in Cryptology -- CRYPTO '96},
+  series       = {LNCS},
+  volume       = {1109},
+  pages        = {89--103},
+  publisher    = {Springer},
+  year         = {1996}
+}
+@inproceedings{ams15,
+  author       = {Ateniese, Giuseppe and Magri, Bernardo and Venturi, Daniele},
+  title        = {Subversion-Resilient Signature Schemes},
+  booktitle    = {Proceedings of the 22nd ACM SIGSAC Conference on Computer and Communications Security (CCS)},
+  pages        = {364--375},
+  publisher    = {ACM},
+  year         = {2015}
+}
+@misc{bitcoincore014,
+  author       = {{Bitcoin Core developers}},
+  title        = {{Bitcoin Core} 0.14.0 Released},
+  howpublished = {Release notes},
+  year         = {2017},
+  month        = mar,
+  url          = {https://bitcoincore.org/en/2017/03/08/release-0.14.0/},
+  note         = {Introduces \texttt{-assumevalid}: script verification skipped for ancestors of a given block}
+}
+@misc{basso2026swrk,
+  author       = {Basso, Andrea and Borin, Giacomo and Corte-Real Santos, Maria and Dartois, Pierrick and
+                  Invernizzi, Riccardo and Maino, Luciano and Pedersen, Robi and Seck, Michel},
+  title        = {Isogeny-based Signatures with Randomizable Keys},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/1169},
+  year         = {2026}
+}
+@misc{conduition2026isogenies,
+  author       = {conduition},
+  title        = {Bitcoin Devs Should Be Learning Isogeny Cryptography},
+  howpublished = {\url{https://conduition.io/cryptography/isogenies-intro/}},
+  year         = {2026},
+  month        = mar,
+  note         = {Blog post, updated June 9, 2026; not peer reviewed}
+}
+@misc{latticehd2026,
+  author       = {Deegan, Conor and Fitzwater, James and Gur, Kamil Doruk and Nugent, David},
+  title        = {Lattice {HD} Wallets: Post-Quantum {BIP32} Hierarchical Deterministic Wallets from Lattice Assumptions},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/380},
+  year         = {2026}
+}
+@misc{bip54,
+  author       = {Poinsot, Antoine and Corallo, Matt},
+  title        = {{BIP} 54: Consensus Cleanup},
+  howpublished = {Bitcoin Improvement Proposal. \url{https://bips.dev/54}},
+  year         = {2026},
+  note         = {Version 1.0.0, May 22, 2026}
+}
+
+@misc{bip443,
+  author       = {Ingala, Salvatore},
+  title        = {{BIP} 443: {OP\_CHECKCONTRACTVERIFY}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0443.mediawiki}},
+  year         = {2025},
+  note         = {Assigns {OP\_SUCCESS187} (0xbb)}
+}
+@misc{bip345,
+  author       = {O'Beirne, James and Sanders, Gregory},
+  title        = {{BIP} 345: {OP\_VAULT}},
+  howpublished = {Bitcoin Improvement Proposal, Closed (proposed replacement: BIP 443). \url{https://github.com/bitcoin/bips/blob/master/bip-0345.mediawiki}},
+  year         = {2023},
+  note         = {Assigned {OP\_SUCCESS187} and {OP\_SUCCESS188} (0xbb, 0xbc)}
+}
+@misc{bip346,
+  author       = {{BIP 346 authors}},
+  title        = {{BIP} 346: {OP\_TXHASH}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0346.md}},
+  year         = {2024},
+  note         = {Assigns {OP\_SUCCESS189} (0xbd)}
+}
+@misc{bip347,
+  author       = {Heilman, Ethan and Sabouri, Armin},
+  title        = {{BIP} 347: {OP\_CAT} in Tapscript},
+  howpublished = {Bitcoin Improvement Proposal, Complete. \url{https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki}},
+  year         = {2023},
+  note         = {Assigns {OP\_SUCCESS126} (0x7e)}
+}
+@misc{bip348,
+  author       = {{BIP 348 authors}},
+  title        = {{BIP} 348: {OP\_CHECKSIGFROMSTACK}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0348.md}},
+  year         = {2024},
+  note         = {Assigns {OP\_SUCCESS204} (0xcc)}
+}
+@misc{bip349,
+  author       = {{BIP 349 authors}},
+  title        = {{BIP} 349: {OP\_INTERNALKEY}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0349.md}},
+  year         = {2024},
+  note         = {Assigns {OP\_SUCCESS203} (0xcb)}
+}
+@misc{bip442,
+  author       = {{BIP 442 authors}},
+  title        = {{BIP} 442: {OP\_PAIRCOMMIT}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0442.md}},
+  year         = {2025},
+  note         = {Assigns {OP\_SUCCESS205} (0xcd)}
+}
+@misc{bip446,
+  author       = {{BIP 446 authors}},
+  title        = {{BIP} 446: {OP\_TEMPLATEHASH}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0446.md}},
+  year         = {2025},
+  note         = {Assigns {OP\_SUCCESS206} (0xce)}
+}
+@misc{bip449,
+  author       = {{BIP 449 authors}},
+  title        = {{BIP} 449: {OP\_TWEAKADD}},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0449.md}},
+  year         = {2026},
+  note         = {Tentatively proposes 0xbe (``or TBD, any unused OP\_SUCCESSx'')}
+}
+@misc{bip441,
+  author       = {Russell, Rusty},
+  title        = {{BIP} 441: Restoration of Disabled Script ({Tapleaf} 0xC2)},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0441.mediawiki}},
+  year         = {2025},
+  note         = {Uses a new leaf version; assigns no OP\_SUCCESS value in leaf version 0xc0}
+}
+@misc{bip118,
+  author       = {Decker, Christian and Towns, Anthony},
+  title        = {{BIP} 118: {SIGHASH\_ANYPREVOUT} for {Taproot} Scripts},
+  howpublished = {Bitcoin Improvement Proposal, Draft. \url{https://github.com/bitcoin/bips/blob/master/bip-0118.mediawiki}},
+  year         = {2017},
+  note         = {Uses key\_version 0x01 in the BIP-342 signature message}
+}
+@misc{corepr33050,
+  author       = {Towns, Anthony},
+  title        = {net, validation: don't punish peers for consensus-invalid txs},
+  howpublished = {Bitcoin Core pull request \#33050, merged August 12, 2025 (milestone 30.0). \url{https://github.com/bitcoin/bitcoin/pull/33050}},
+  year         = {2025}
+}
+@inproceedings{aranha2020hedged,
+  author       = {Aranha, Diego F. and Orlandi, Claudio and Takahashi, Akira and Zaverucha, Greg},
+  title        = {Security of Hedged {Fiat--Shamir} Signatures under Fault Attacks},
+  booktitle    = {Advances in Cryptology -- EUROCRYPT 2020},
+  publisher    = {Springer},
+  year         = {2020},
+  note         = {Full version: Cryptology ePrint Archive, Paper 2019/956}
+}
+@techreport{gri2024,
+  author       = {Mosca, Michele and Piani, Marco},
+  title        = {Quantum Threat Timeline Report 2024},
+  institution  = {Global Risk Institute and evolutionQ},
+  year         = {2024},
+  month        = dec,
+  note         = {\url{https://globalriskinstitute.org/publication/2024-quantum-threat-timeline-report/}}
+}
+@misc{pqm4,
+  author       = {Kannwischer, Matthias J. and Petri, Richard and Rijneveld, Joost and Schwabe, Peter and Stoffelen, Ko},
+  title        = {{PQM4}: Post-quantum crypto library for the {ARM} {Cortex-M4}},
+  howpublished = {\url{https://github.com/mupq/pqm4}, benchmarks.md},
+  note         = {Accessed November 28, 2026; cycle counts measured at 24\,MHz},
+  year         = {2026}
+}
+@misc{defeo26issue,
+  author       = {De Feo, Luca and Ray, Dustin},
+  title        = {{SUF-CMA SQIsign}},
+  howpublished = {GitHub issue \#18, \url{https://github.com/SQISign/the-sqisign/issues/18}},
+  year         = {2026},
+  note         = {Discussion of July 3--8, 2026}
+}
+@misc{prismsalt26,
+  author       = {Basso, Andrea and Borin, Giacomo and Castryck, Wouter and Corte-Real Santos, Maria and Invernizzi, Riccardo and Leroux, Antonin and Maino, Luciano and Vercauteren, Frederik and Wesolowski, Benjamin},
+  title        = {{PRISM} with a pinch of salt: Simple, efficient and strongly unforgeable signatures from isogenies},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/443},
+  year         = {2026}
+}
+@misc{eip1559,
+  author       = {Buterin, Vitalik and Conner, Eric and Dudley, Rick and Slipper, Matthew and Norden, Ian and Bakhta, Abdelhamid},
+  title        = {{EIP}-1559: Fee market change for {ETH} 1.0 chain},
+  howpublished = {Ethereum Improvement Proposal. \url{https://eips.ethereum.org/EIPS/eip-1559}},
+  year         = {2019}
+}
+@misc{eip4844,
+  author       = {Buterin, Vitalik and Feist, Dankrad and Loerakker, Diederik and Kadianakis, George and Garnett, Matt and Taiwo, Mofi and Dietrichs, Ansgar},
+  title        = {{EIP}-4844: Shard Blob Transactions},
+  howpublished = {Ethereum Improvement Proposal. \url{https://eips.ethereum.org/EIPS/eip-4844}},
+  year         = {2022}
+}
+@inproceedings{diamandis2023multidim,
+  author       = {Diamandis, Theo and Evans, Alex and Chitra, Tarun and Angeris, Guillermo},
+  title        = {Designing Multidimensional Blockchain Fee Markets},
+  booktitle    = {5th Conference on Advances in Financial Technologies (AFT 2023)},
+  series       = {LIPIcs},
+  year         = {2023}
+}
+@misc{corebytespersigop,
+  author       = {{Bitcoin Core}},
+  title        = {Policy: {\texttt{-bytespersigop}} (\texttt{DEFAULT\_BYTES\_PER\_SIGOP} = 20) and sigop-adjusted virtual size},
+  howpublished = {\url{https://github.com/bitcoin/bitcoin/blob/master/src/policy/policy.h}},
+  year         = {2026}
+}
+
+@misc{ray26eclipse,
+  author       = {Ray, Dustin},
+  title        = {{ECLIPSE}: Strongly Unforgeable Isogeny Signatures from the Prime-Degree Variant of {PRISM}},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/2312},
+  year         = {2026},
+  note         = {Preprint, not peer reviewed; revision of 2026-11-13 (full text read); figures cited, not measured; code (eclipse-rs, commit 4b15890) not public as of 2026-12-04}
+}
+@misc{kim26power,
+  author       = {Kim, Won and Jeon, Jaeho and Lee, JeongHwan and Lee, Suseong and Kim, Young-Sik and Lee, Changmin},
+  title        = {Power Analysis on {SQIsign} via Ideal Reconstruction from Quaternion Leakages},
+  howpublished = {Cryptology ePrint Archive, Paper 2026/2508},
+  year         = {2026},
+  note         = {Preprint, not peer reviewed; abstract only}
+}
+@misc{bassohe25ct,
+  author       = {Basso, Andrea and He, Chenfeng and Jacquemin, David and Kouider, Fatna and Kutas, P\'eter and Mukherjee, Anisha and Schaeffler, Sina and Sinha Roy, Sujoy},
+  title        = {Constant-time Quaternion Algorithms for {SQIsign}},
+  howpublished = {Cryptology ePrint Archive, Paper 2025/2192},
+  year         = {2025},
+  note         = {Preprint}
+}
+
+@misc{anthropic2026lattice,
+  author       = {{Anthropic}},
+  title        = {Lattice papers: quasi-polynomial quantum algorithms for structured lattice problems},
+  howpublished = {Four theoretical preprints posted November 30, 2026. \url{https://github.com/anthropics/formal-math/tree/lattice-papers/lattices}},
+  year         = {2026}
+}
+@misc{ryan2026tob,
+  author       = {Ryan, Keegan},
+  title        = {Answering your questions about {Anthropic}'s lattice cryptography results},
+  howpublished = {Trail of Bits blog, December 1, 2026. \url{https://blog.trailofbits.com/2026/12/01/answering-your-questions-about-anthropics-lattice-cryptography-results/}},
+  year         = {2026}
+}
+@misc{nsa2026advisory,
+  author       = {{Office of the National Cyber Director} and {NSA} and {CISA}},
+  title        = {Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities},
+  howpublished = {December 2, 2026. \url{https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities}; also \url{https://www.whitehouse.gov/wp-content/uploads/2026/12/Encryption-Statement.pdf}},
+  year         = {2026}
+}
+@misc{nsa2026pqc,
+  author       = {{NSA}},
+  title        = {{NSA} Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems},
+  howpublished = {Press release, December 2, 2026. \url{https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/}},
+  year         = {2026}
+}
+}
+@misc{anthropic2026hawk,
+  author       = {{Anthropic}},
+  title        = {Discovering cryptographic weaknesses with {Claude}},
+  howpublished = {July 28, 2026. Key-recovery improvement on HAWK and on 7-round AES-128. \url{https://www.anthropic.com/research/discovering-cryptographic-weaknesses}},
+  year         = {2026}
+}
+
+@misc{eprint2017212,
+  author       = {Costello, Craig and Smith, Benjamin},
+  title        = {Montgomery curves and their arithmetic: the case of large characteristic fields},
+  howpublished = {Cryptology ePrint Archive, Paper 2017/212. \url{https://eprint.iacr.org/2017/212}},
+  year         = {2017}
+}
+
+@misc{corallo2026pq,
+  author       = {Antoine Poinsot and Cory Fields and Greg Sanders and Jonas Nick and Matt Corallo and Michael Ford and Murch and Pieter Wuille and Tim Ruffing},
+  title        = {Statement on post-quantum signatures in {Bitcoin}},
+  howpublished = {Posted by Matt Corallo on X, December 3, 2026. \url{https://x.com/TheBlueMatt/status/2128598941738709310}; follow-up \url{https://x.com/TheBlueMatt/status/2128605658962677957}},
+  year         = {2026}
+}
+
+@misc{nist2026r3news,
+  author       = {{NIST}},
+  title        = {Nine Candidates Advance to the Third Round of the Additional Digital Signatures for the {PQC} Standardization Process},
+  howpublished = {News, May 14, 2026, with note on HAWK's withdrawal (July 29, 2026). \url{https://www.nist.gov/news-events/news/2026/05/nine-candidates-advance-third-round-additional-digital-signatures-pqc}},
+  year         = {2026}
+}

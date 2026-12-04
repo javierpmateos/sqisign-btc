@@ -1,0 +1,30 @@
+=== 1. Witness weight with REAL SQIsign Round-3 bytes (pk 83 B, sig 200 B) ===
+construction                                                              base   wit     wu    vB  tx/block
+Schnorr P2TR key-path (baseline)                                            94    68    444   111      9009
+Paper v0.9 leaf, P2TR (INSECURE)                                            94   324    700   175      5714
+<pk> OP_SQISIGN, P2TR (pre-quantum key path)                                94   325    701   176      5706
+<pk> OP_SQISIGN, P2TR +1 backup leaf (pre-quantum key path)                 94   357    733   184      5457
+<pk> OP_SQISIGN, P2MR depth 0 (ANYONE-CAN-SPEND, invalid construction)      94   293    669   168      5979
+<pk> OP_SQISIGN, P2MR +1 backup leaf                                        94   325    701   176      5706
+paper v0.9 claim: 630 wu / 158 vB / 6,349 tx/block (Round-2 sizes 64+148)
+
+=== 2. Security of the paper's leaf script (v0.9 Def. 4.2: leaf = OP_SQISIGN, pk taken from witness) ===
+leaf hash of 'OP_SQISIGN' (identical for EVERY user): daaf72f6551695de9dd2e4eae28f07b41c9ec36110061b2152d7ab3729ab44bc
+owner spend   -> script FAILS (final stack depth 0)
+attacker spend with HIS OWN key -> real SQIsign verify=True; script FAILS (final stack depth 0)
+  -> as written it fails BIP-342 (empty stack) for everyone; with any 'fix' that leaves TRUE but keeps pk in the
+     witness, the attacker's spend is accepted: the leaf commits to no key at all (anyone-can-spend).
+  demo: leaf 'OP_SQISIGN OP_1' + attacker key -> SUCCEEDS (theft)
+
+=== 3. Correct design: leaf = <pk> OP_SQISIGN (CHECKSIG semantics) ===
+owner sig      -> SUCCEEDS (final stack depth 1)
+attacker sig   -> FAILS (final stack depth 1)
+tampered sig   -> FAILS (final stack depth 1)
+
+=== 4. P2MR depth (BIP-360 v0.12.1): single-leaf vs two-leaf output, real verifier ===
+  depth 0, owner's signature               -> ACCEPTED (depth 0: script NOT executed, validation succeeds (BIP-360: anyone-can-spend))
+  depth 0, 200 zero bytes as signature     -> ACCEPTED (depth 0: script NOT executed, validation succeeds (BIP-360: anyone-can-spend))
+  depth 0, no signature at all             -> ACCEPTED (depth 0: script NOT executed, validation succeeds (BIP-360: anyone-can-spend))
+  depth 1, owner's signature               -> ACCEPTED (final stack depth 1)
+  depth 1, 200 zero bytes as signature     -> rejected (final stack depth 1)
+  depth 1, attacker's signature            -> rejected (final stack depth 1)

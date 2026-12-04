@@ -1,0 +1,25 @@
+SYNTHETIC two-resource fee market (fee_market_sim.py). Model, not a prediction.
+weights: Schnorr 444 WU, SHRINCS stateful (548 B) 1015 WU, SQIsign P2MR depth 1 701 WU (176 vB); block 4,000,000 WU, Q = 500; seed 20261127, 20 reps; mean [95% t-interval]
+PuLP 2.9.0; LP duals via CBC; integer programs via HiGHS
+mix: SQIsign share by COUNT of txs; the rest 70% Schnorr / 30% SHRINCS by count
+
+Running HiGHS 1.16.0 (git hash: f3f113d): Copyright (c) 2026 under MIT licence terms
+Includes third-party software components, see THIRD_PARTY_NOTICES.md for full details
+== 1. exact enumeration vs PuLP integer program (gap 0) on 20 instances of 400 txs, 100,000 WU, Q = 12: identical optimum in 20/20 ==
+
+== 2. results per scenario (mean [95% CI] over 20 reps) ==
+demand | SQIsign share | txs | SQIsign txs | budget used (opt) | greedy loss % of opt | greedy loss (sat) | shadow price (sat/unit) | weight price (sat/vB) | premium (sat/vB on 176 vB) | premium % of weight fee | min incl. rate SQIsign / other (sat/vB)
+low | 5% | 8,070 [8,070, 8,070] | 405.8 [398.5, 413.1] | 403.7 [396.2, 411.2] | 0.003237 [0.002924, 0.00355] | 129.6 [117.1, 142] | 0 [0, 0] | 1.001 [1.001, 1.001] | 0 [0, 0] | 0 [0, 0] | 1 [1, 1] / 1 [1, 1]
+low | 20% | 7,906 [7,906, 7,906] | 1,585 [1,568, 1,602] | 500 [500, 500] | 0.001681 [0.001293, 0.002068] | 65 [50.06, 79.94] | 392.4 [381.2, 403.6] | 1 [1, 1] | 2.23 [2.166, 2.293] | 223.9 [217.5, 230.3] | 3.232 [3.168, 3.295] / 1 [1, 1]
+low | 50% | 7,597 [7,597, 7,597] | 3,785 [3,767, 3,803] | 500 [500, 500] | 0 [0, 0] | 0 [0, 0] | 1,079 [1,065, 1,093] | 0 [0, 0] | 6.132 [6.05, 6.213] | n/a (weight not binding) | 6.137 [6.055, 6.219] / 1 [1, 1]
+high | 5% | 1.937e+04 [1.937e+04, 1.937e+04] | 950.6 [936.7, 964.6] | 315.6 [306.1, 325] | 0.002284 [0.001714, 0.002854] | 811 [609.2, 1,013] | 0 [0, 0] | 15.45 [15.38, 15.51] | 0 [0, 0] | 0 [0, 0] | 15.39 [15.31, 15.46] / 15.44 [15.37, 15.5]
+high | 20% | 1.897e+04 [1.897e+04, 1.897e+04] | 3,793 [3,772, 3,813] | 500 [500, 500] | 0.001893 [0.001331, 0.002454] | 650.9 [458.1, 843.6] | 3,113 [3,033, 3,193] | 13.13 [13.06, 13.21] | 17.69 [17.23, 18.14] | 135.3 [131.4, 139.1] | 30.8 [30.37, 31.24] / 13.12 [13.04, 13.19]
+high | 50% | 1.823e+04 [1.823e+04, 1.823e+04] | 9,126 [9,096, 9,156] | 500 [500, 500] | 0.00136 [0.0009769, 0.001743] | 386.9 [277.6, 496.1] | 7,520 [7,441, 7,599] | 6.821 [6.742, 6.901] | 42.73 [42.28, 43.18] | 629.6 [617.8, 641.3] | 49.55 [49.13, 49.98] / 6.808 [6.728, 6.888]
+
+  shadow price = LP dual of the budget constraint; weight price = 4 x LP dual of the weight constraint;
+  premium = shadow price spread over the spend's 176 vB; 'min incl. rate' = lowest fee rate included by the
+  exact optimum for SQIsign and for the other kinds (their gap x 176 vB approximates the shadow price).
+
+== 3. sensitivity (extra): SQIsign txs with 1-5 inputs, high demand, 20% SQIsign; optimum = PuLP integer program (HiGHS, gap 1e-6, 60 s limit), bracketed by the LP bound ==
+  greedy loss % of optimum: between 0.04087 [0.03534, 0.04641] (vs best integer solution) and 0.04124 [0.0357, 0.04677] (vs LP bound)
+  shadow price 5,458 [5,328, 5,589] sat/unit

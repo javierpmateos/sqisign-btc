@@ -1,0 +1,18 @@
+theta_DBL on real data, TSC cycles per doubling (per signature)
+                          chained  independent
+official scalar              2079         2087
+8-lane IFMA (per lane)        629          647
+speedup (independent)  3.23x   (chained 3.31x)
+
+theta_DBL on real data, TSC cycles per doubling (per signature)
+                          chained  independent
+official scalar              2090         2101
+8-lane IFMA (per lane)        623          632
+speedup (independent)  3.33x   (chained 3.35x)
+
+theta_DBL on real data, TSC cycles per doubling (per signature)
+                          chained  independent
+official scalar              2081         2095
+8-lane IFMA (per lane)        630          632
+speedup (independent)  3.32x   (chained 3.30x)
+

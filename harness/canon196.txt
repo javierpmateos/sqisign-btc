@@ -1,0 +1,20 @@
+bit-196 flip subsets on canonical form (mask bit e = entry e), accepted over 40 sigs:
+  entries [0]: 15
+  entries [2]: 13
+  entries [0, 2]: 12
+correlation (accepted masks) vs (a mod4, b mod4, c mod4, d mod4, det mod 4) for first 15:
+   ([4], 2, 1, 3, 0, 1)
+   ([1], 1, 0, 1, 1, 1)
+   ([4], 0, 3, 1, 3, 1)
+   ([1], 3, 0, 0, 3, 1)
+   ([5], 1, 1, 1, 0, 3)
+   ([4], 0, 3, 1, 2, 1)
+   ([1], 3, 2, 2, 3, 1)
+   ([1], 3, 0, 1, 1, 3)
+   ([4], 2, 3, 3, 3, 1)
+   ([1], 1, 0, 0, 3, 3)
+   ([4], 2, 3, 3, 3, 1)
+   ([1], 1, 0, 2, 1, 1)
+   ([5], 3, 1, 2, 1, 1)
+   ([1], 3, 2, 0, 3, 1)
+   ([4], 2, 3, 3, 1, 1)

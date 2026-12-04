@@ -1,0 +1,9 @@
+Verification fuzz (n=60 signatures)
+  single-bit flips tested: 12000, ACCEPTED: 27
+  accepted flip positions (byte:count): 106:5 131:6 156:10 181:6
+  truncated (199B) accepted: 0   extended (201B) accepted: 0
+  valid sig under other pk accepted: 0   wrong message accepted: 0   all-zero sig accepted: 0
+
+real	0m26.518s
+user	0m26.446s
+sys	0m0.007s

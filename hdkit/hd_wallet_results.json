@@ -1,0 +1,12 @@
+{
+ "agree": 10,
+ "spend_ok": 10,
+ "parent_sig_rejected": 10,
+ "sibling_sig_rejected": 9,
+ "n": 10,
+ "weight": {
+  "wit": 325,
+  "wu": 701,
+  "vb": 176
+ }
+}

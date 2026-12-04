@@ -1,0 +1,9 @@
+# SQIsign Round-3 specification (Version 3.0, sqisign.org/spec/sqisign-20260901.pdf), Section 8.4.2, extracted with pdftotext -layout on 2026-12-02
+8.4.2. Strong unforgeability
+SQIsign does not target strong unforgeability security, and indeed given a valid signature on a message, one can
+efficiently produce a second distinct valid signature on the same message by manipulating the auxiliary isogeny.
+Replacing the auxiliary isogeny with any other isogeny of the same degree yields a valid signature. The role of
+the auxiliary isogeny in the signature is only to enable a two-dimensional representation of the response, but it
+does not contribute to the security of the protocol. In other words, two-dimensional representations are inherently
+not unique: given such a representation, in most instances it is easy to find a different representation of the same
+isogeny. For this reason, SQIsign cannot achieve strong unforgeability.

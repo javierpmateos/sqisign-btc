@@ -1,0 +1,31 @@
+Test project /home/shavi/sqisign-btc/the-sqisign/build-rel
+      Start  6: sqisign_test_mp_p324_3
+ 1/13 Test  #6: sqisign_test_mp_p324_3 .............   Passed    3.93 sec
+      Start  9: sqisign_test_gf_p324_3_fp
+ 2/13 Test  #9: sqisign_test_gf_p324_3_fp ..........   Passed    2.74 sec
+      Start 10: sqisign_test_gf_p324_3_fp2
+ 3/13 Test #10: sqisign_test_gf_p324_3_fp2 .........   Passed    4.39 sec
+      Start 15: sqisign_test_quaternion_p324_3
+ 4/13 Test #15: sqisign_test_quaternion_p324_3 .....   Passed    6.94 sec
+      Start 18: curve_arith.test_p324_3
+ 5/13 Test #18: curve_arith.test_p324_3 ............   Passed    3.56 sec
+      Start 19: ec_biextension.test_p324_3
+ 6/13 Test #19: ec_biextension.test_p324_3 .........   Passed    0.02 sec
+      Start 20: ec_basis_gen.test_p324_3
+ 7/13 Test #20: ec_basis_gen.test_p324_3 ...........   Passed    0.33 sec
+      Start 27: sqisign_test_id2iso_p324_3
+ 8/13 Test #27: sqisign_test_id2iso_p324_3 .........   Passed    0.20 sec
+      Start 30: sqisign_test_signature_p324_3
+ 9/13 Test #30: sqisign_test_signature_p324_3 ......   Passed    6.25 sec
+      Start 31: sqisign_test_threadsafety_p324_3
+10/13 Test #31: sqisign_test_threadsafety_p324_3 ...   Passed    0.88 sec
+      Start 36: sqisign_test_nistapi_p324_3
+11/13 Test #36: sqisign_test_nistapi_p324_3 ........   Passed    0.09 sec
+      Start 39: sqisign_p324_3_KAT
+12/13 Test #39: sqisign_p324_3_KAT .................   Passed    8.82 sec
+      Start 40: sqisign_p324_3_SELFTEST
+13/13 Test #40: sqisign_p324_3_SELFTEST ............   Passed    0.24 sec
+
+100% tests passed, 0 tests failed out of 13
+
+Total Test time (real) =  38.43 sec

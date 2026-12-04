@@ -1,0 +1,3 @@
+single step: 48000 real calls x 8 coordinates; mismatches vs OFFICIAL output: 0; bad limbs: 0; max value 8.97p (bound 10p)
+chain of 100 doublings on 8 lanes: mismatches 0
+RESULT: PASS

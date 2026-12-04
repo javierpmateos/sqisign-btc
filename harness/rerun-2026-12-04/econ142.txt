@@ -1,0 +1,139 @@
+== inputs (from bench.txt, ../hdkit/baseline.txt, btc_results.json) ==
+SQIsign verify 3.173 ms | BIP-340 verify 29.4 us native libsecp256k1, 25.5 us bundled (coincurve) | P2MR spend 701 WU / 176 vB (depth 1: SQIsign leaf + backup leaf; depth 0 is anyone-can-spend) | non-witness 94 B = 376 WU | Q = 500
+
+== budget: Schnorr worst case, Q bound, and the additive worst case ==
+[native] all-Schnorr block: 80000 checks x 29.4 us = 2.35 s | Q <= 741
+[native] 500 SQIsign P2MR spends (350500 WU) + remaining 3.65 MWU of checks (72990): 1.59 + 2.15 = 3.73 s vs 2.35 s -> factor 1.59
+[bundled] all-Schnorr block: 80000 checks x 25.5 us = 2.04 s | Q <= 643
+[bundled] 500 SQIsign P2MR spends (350500 WU) + remaining 3.65 MWU of checks (72990): 1.59 + 1.86 = 3.45 s vs 2.04 s -> factor 1.69
+
+== (a) [native, 29.4 us] CPU charged like BIP-342 sigops (budget = 50 + witness bytes; one check = 50 units) ==
+cost ratio SQIsign/Schnorr         = 107.9
+fair units per SQIsign check       = 50 x 107.9 = 5396
+P2MR depth 1   : witness must be >= 5346 B (actual 325) -> 5722 WU / 1431 vB (8.2x the real spend)
+for reference, quota Q=500 == 8000 units per check -> P2MR spend 8326 WU
+SHRINCS P2MR spends (sizes cited; CPU NOT charged, hash-based verification not measured here):
+  stateful ~580 B [Blockstream post, checkshrincs26]   witness   671 B   1047 WU    262 vB
+  stateful 548 B minimum [draft BIP, shrincsbip26]     witness   639 B   1015 WU    254 vB
+  stateless ~4,336 B, 2^32 budget [Blockstream post]   witness  4427 B   4803 WU   1201 vB
+  stateless ~4,496 B, 2^40 budget [Blockstream post]   witness  4587 B   4963 WU   1241 vB
+  stateless 5,777 B [draft BIP]                        witness  5868 B   6244 WU   1561 vB
+fair SQIsign P2MR / SHRINCS 580 B spend = 5.47
+fair SQIsign P2MR / SHRINCS 548 B spend = 5.64
+fair SQIsign P2MR / SHRINCS 4336 B spend = 1.19
+fair SQIsign P2MR / SHRINCS 4496 B spend = 1.15
+fair SQIsign P2MR / SHRINCS 5777 B spend = 0.92
+break-even: SHRINCS stateless sig of 5256 B weighs as much as a fairly-charged SQIsign P2MR spend (5722 WU)
+
+== option C: discount needed for SQIsign to stay no heavier than SHRINCS ==
+vs SHRINCS 580 B (1047 WU): charge <= 721 units/check = 13.4% of fair (5396) -> discount 86.6%  [= 14.4 Schnorr-equivalents vs 107.9 measured]
+vs SHRINCS 4336 B (4803 WU): charge <= 4477 units/check = 83.0% of fair (5396) -> discount 17.0%  [= 89.5 Schnorr-equivalents vs 107.9 measured]
+
+== (a) [bundled, 25.5 us] CPU charged like BIP-342 sigops (budget = 50 + witness bytes; one check = 50 units) ==
+cost ratio SQIsign/Schnorr         = 124.4
+fair units per SQIsign check       = 50 x 124.4 = 6222
+P2MR depth 1   : witness must be >= 6172 B (actual 325) -> 6548 WU / 1637 vB (9.3x the real spend)
+for reference, quota Q=500 == 8000 units per check -> P2MR spend 8326 WU
+SHRINCS P2MR spends (sizes cited; CPU NOT charged, hash-based verification not measured here):
+  stateful ~580 B [Blockstream post, checkshrincs26]   witness   671 B   1047 WU    262 vB
+  stateful 548 B minimum [draft BIP, shrincsbip26]     witness   639 B   1015 WU    254 vB
+  stateless ~4,336 B, 2^32 budget [Blockstream post]   witness  4427 B   4803 WU   1201 vB
+  stateless ~4,496 B, 2^40 budget [Blockstream post]   witness  4587 B   4963 WU   1241 vB
+  stateless 5,777 B [draft BIP]                        witness  5868 B   6244 WU   1561 vB
+fair SQIsign P2MR / SHRINCS 580 B spend = 6.25
+fair SQIsign P2MR / SHRINCS 548 B spend = 6.45
+fair SQIsign P2MR / SHRINCS 4336 B spend = 1.36
+fair SQIsign P2MR / SHRINCS 4496 B spend = 1.32
+fair SQIsign P2MR / SHRINCS 5777 B spend = 1.05
+break-even: SHRINCS stateless sig of 6081 B weighs as much as a fairly-charged SQIsign P2MR spend (6548 WU)
+
+== option C: discount needed for SQIsign to stay no heavier than SHRINCS ==
+vs SHRINCS 580 B (1047 WU): charge <= 721 units/check = 11.6% of fair (6222) -> discount 88.4%  [= 14.4 Schnorr-equivalents vs 124.4 measured]
+vs SHRINCS 4336 B (4803 WU): charge <= 4477 units/check = 72.0% of fair (6222) -> discount 28.0%  [= 89.5 Schnorr-equivalents vs 124.4 measured]
+
+== (b) cost to occupy all Q=500 executions of one block, rule A: at most ONE OP_SQISIGN execution per input ==
+  -> filling the quota needs Q inputs, each carrying a valid 200-B signature
+  500 separate 1-in/1-out P2MR spends (UTXOs recycled)          88,000 vB  88,000 sat @1  440,000 sat @5  1,760,000 sat @20  8,800,000 sat @100   (0.000880, 0.004400, 0.017600, 0.088000 BTC)
+  one tx, 500 P2MR inputs, 1 output (one-shot: consumes 500 UTXOs)    60,931 vB  60,931 sat @1  304,655 sat @5  1,218,620 sat @20  6,093,100 sat @100   (0.000609, 0.003047, 0.012186, 0.060931 BTC)
+  one tx, 500 inputs, 500 outputs (sustained: recycles UTXOs)    82,390 vB  82,390 sat @1  411,950 sat @5  1,647,800 sat @20  8,239,000 sat @100   (0.000824, 0.004119, 0.016478, 0.082390 BTC)
+    sustained, per day (144 blocks)                          11,864,160 vB  11,864,160 sat @1  59,320,800 sat @5  237,283,200 sat @20  1,186,416,000 sat @100   (0.118642, 0.593208, 2.372832, 11.864160 BTC)
+    one-shot, per day (144 blocks; needs 72,000 fresh UTXOs) 8,774,064 vB  8,774,064 sat @1  43,870,320 sat @5  175,481,280 sat @20  877,406,400 sat @100   (0.087741, 0.438703, 1.754813, 8.774064 BTC)
+  share of a 1,000,000 vB block: one-shot 6.1%, sustained 8.2%, separate spends 8.8%
+  a miner fills the quota in its own block at no fee (opportunity cost only).
+  cheapest valid construction with a real signature: P2MR depth 1 <pk> OP_SQISIGN 701 WU / 176 vB (= P2TR single leaf, which is not post-quantum); bare leaf OP_SQISIGN with pk in the witness (commits to no key) 700 WU / 175 vB
+  500 verifications vs a block of homogeneous depth-1 P2MR SQIsign spends (5,706 per 4 MWU): 8.8% of that block's capacity; a block of 500 one-input txs can still be 100% SQIsign
+
+-- for the record: before rule A (Def. 4.1 without a per-input limit) --
+  one input, 500 execs: <pk> (OP_2DUP OP_SQISIGN OP_VERIFY)x499 OP_SQISIGN       550 vB  550 sat @1  2,750 sat @5  11,000 sat @20  55,000 sat @100   (0.000005, 0.000028, 0.000110, 0.000550 BTC)
+
+-- option B (fair BIP-342-style charge, no quota needed) --
+  [native] fair charge (5396 units/exec), 500 spends           715,282 vB  715,282 sat @1  3,576,410 sat @5  14,305,640 sat @20  71,528,200 sat @100   (0.007153, 0.035764, 0.143056, 0.715282 BTC)
+  -> [native] fair charge: 500 executions need 2,861,129 WU = 72% of the block weight
+  [bundled] fair charge (6222 units/exec), 500 spends          818,446 vB  818,446 sat @1  4,092,230 sat @5  16,368,920 sat @20  81,844,600 sat @100   (0.008184, 0.040922, 0.163689, 0.818446 BTC)
+  -> [bundled] fair charge: 500 executions need 3,273,784 WU = 82% of the block weight
+
+== (c) rejection cost (reject.txt / schnorr_reject.txt, same machine) ==
+garbage/valid = 0.526   challenge-flip/valid = 0.511
+SQIsign valid / Schnorr valid = 105.3   SQIsign garbage / Schnorr invalid(s) = 55.1
+garbage rejections per core-second (this machine) = 242
+scaled to the VM's 3.173 ms valid verify: garbage ~ 1.67 ms -> 599 per core-second
+bytes per input: SQIsign P2MR 364 B, Schnorr key path 107 B
+CPU per relayed byte: SQIsign garbage 11.34 us/B, Schnorr invalid 0.70 us/B, ratio 16.2
+machine factor vs VM: SQIsign valid 2.47x, Schnorr valid 2.92x
+
+== (c2) worst-case rejection (rejw runs; each ratio and absolute time from its own run) ==
+[run 1 (2026-11-27)] valid 6388 us | wrong message 6369 us (0.997, per-iteration 0.993) | another key 0.522 | altered challenge 0.523
+[run 1 (2026-11-27)] BIP-340 invalid(s) 74.89 us (schnorr_reject.txt) -> worst-case junk = 85 BIP-340 verifications; 157 per core-second; VM-scaled 3.16 ms -> 316 per core-second; 17.5 us/B vs Schnorr 0.70 us/B, ratio 25
+[run 2 (2026-11-28, same session)] valid 6265 us | wrong message 6199 us (0.989, per-iteration 0.998) | another key 0.521 | altered challenge 0.522
+[run 2 (2026-11-28, same session)] BIP-340 invalid(s) 53.01 us (schnorr_reject_r2.txt) -> worst-case junk = 117 BIP-340 verifications; 161 per core-second; VM-scaled 3.14 ms -> 319 per core-second; 17.0 us/B vs Schnorr 0.50 us/B, ratio 34
+RANGE over runs: BIP-340 equivalents 85-117 | per core-second 157-161 | VM-scaled ms 3.14-3.16 | wrong-message ratio 0.989-0.997 | per-byte ratio 25-34
+
+== (b2) STATIC rule: cheapest consensus-valid unit = leaf OP_0 OP_IF OP_SQISIGN OP_ENDIF OP_1 (5 B), P2MR depth 1, no signature ==
+  1-in/1-out spend: witness 43 B, 419 WU / 105 vB (vs 701 WU / 176 vB with a real signature)
+  500 separate 1-in/1-out dummy-leaf spends                     52,500 vB  52,500 sat @1  262,500 sat @5  1,050,000 sat @20  5,250,000 sat @100   (0.000525, 0.002625, 0.010500, 0.052500 BTC)
+  one tx, 500 dummy-leaf inputs, 1 output (one-shot)            25,681 vB  25,681 sat @1  128,405 sat @5  513,620 sat @20  2,568,100 sat @100   (0.000257, 0.001284, 0.005136, 0.025681 BTC)
+  one tx, 500 dummy-leaf inputs, 500 outputs (sustained)        47,140 vB  47,140 sat @1  235,700 sat @5  942,800 sat @20  4,714,000 sat @100   (0.000471, 0.002357, 0.009428, 0.047140 BTC)
+    sustained, per day (144 blocks)                          6,788,160 vB  6,788,160 sat @1  33,940,800 sat @5  135,763,200 sat @20  678,816,000 sat @100   (0.067882, 0.339408, 1.357632, 6.788160 BTC)
+  vs real-signature constructions: separate 1.68x, one-shot 2.37x, sustained 1.75x cheaper; share of a 1,000,000 vB block: 2.6% / 4.7% / 5.2%
+
+== (d) verify profile (vprof.txt) ==
+challenge: 1 bit flipped        : fails after  1320.81 us in the 2D chain = 30% of a valid chain (4421.69 us)
+garbage passing cheap checks    : fails after  1362.29 us in the 2D chain = 31% of a valid chain (4421.69 us)
+E_aux: from another signature   : fails after   938.76 us in the 2D chain = 21% of a valid chain (4421.69 us)
+E_aux: random A coefficient     : fails after  1375.42 us in the 2D chain = 31% of a valid chain (4421.69 us)
+pk: another user's valid key    : fails after  1330.95 us in the 2D chain = 30% of a valid chain (4421.69 us)
+pk: random A coefficient        : fails after 728.63 us in stage 3 = 67% of a valid challenge isogeny (1094.63 us)
+reconstructed challenge-flip rejection = stages 1-4 + in-chain time = 3393 us = 0.522 of valid (direct timing in reject.txt: 0.511)
+stages 3+4 (paid before the chain) = 2071 us = 31.9% of valid
+
+== (e) worst-case SQIsign validation per block (1 core; 4 cores = linear extrapolation, NOT measured) ==
+x86 (this work)                          budget Q=500                            500 verifies  1 core    1.59 s  4 cores   0.40 s
+x86 (this work)                          full block of depth-1 P2MR spends      5706 verifies  1 core   18.11 s  4 cores   4.53 s
+Cortex-A76 @ 2.4 GHz (official cycles)   budget Q=500                            500 verifies  1 core   10.44 s  4 cores   2.61 s
+Cortex-A76 @ 2.4 GHz (official cycles)   full block of depth-1 P2MR spends      5706 verifies  1 core  119.11 s  4 cores  29.78 s
+A76/x86 verify cycles (official): 50.1/12.1 = 4.1
+KeyGen at the 2.7 GHz TSC: 8.728 ms x 2.7 = 23.6 Mcycles
+
+== (f) ECLIPSE (cited: sig 206 B, pk 83 B, sign 2.6x faster, verify 2.0x / 1.6x prepared; consensus profile x1.4398 for deterministic lambda-round Miller-Rabin) ==
+P2MR depth-1 spend with backup leaf: witness 331 B, 707 WU / 177 vB (SQIsign 701 WU / 176 vB, +6 WU); 5,657 per 4 MWU (SQIsign 5,706)
+signing on this x86 core: 25.08 / 2.6 = 9.6 ms; Cortex-M4 168 MHz if the factor held: 1233.3 Mc / 2.6 = 474 Mc = 2.8 s (SQIsign 7.3 s)
+-- profile: published (verify factor 2.000) --
+[unprepared] verify 6.35 ms = 216-249 BIP-340 verifications | Q bound from the Schnorr worst case 321-371 | same 1.59-s time budget as Q=500 SQIsign: Q = 250
+[prepared pk] verify 5.08 ms = 173-199 BIP-340 verifications | Q bound from the Schnorr worst case 402-463 | same 1.59-s time budget as Q=500 SQIsign: Q = 312
+[native] fair units 10793 -> fair spend 11119 WU (15.7x the real spend); / SHRINCS stateful 1047 WU = 10.62, / 1015 WU = 10.95; / SHRINCS stateless 4803 WU = 2.31
+[native] option C vs SHRINCS 580 B: charge <= 721 units = 6.7% of fair (10793)
+[bundled] fair units 12443 -> fair spend 12769 WU (18.1x the real spend); / SHRINCS stateful 1047 WU = 12.20, / 1015 WU = 12.58; / SHRINCS stateless 4803 WU = 2.66
+[bundled] option C vs SHRINCS 580 B: charge <= 721 units = 5.8% of fair (12443)
+filling Q=250 ECLIPSE verifications: separate spends 44,250 vB = 4.4% of a block; sustained (one tx, 250 in/250 out) 41,573 vB = 4.2%, 5,986,512 vB/day = 0.060 BTC/day at 1 sat/vB (SQIsign Q=500: 82,390 vB, 0.119 BTC/day)
+[native] additive worst case with Q=250: 1.59 + 2.25 = 3.83 s vs 2.35 s -> factor 1.63
+[bundled] additive worst case with Q=250: 1.59 + 1.95 = 3.54 s vs 2.04 s -> factor 1.73
+-- profile: consensus (verify factor 2.880) --
+[unprepared] verify 9.14 ms = 311-358 BIP-340 verifications | Q bound from the Schnorr worst case 223-257 | same 1.59-s time budget as Q=500 SQIsign: Q = 174
+[prepared pk] verify 7.31 ms = 249-287 BIP-340 verifications | Q bound from the Schnorr worst case 279-322 | same 1.59-s time budget as Q=500 SQIsign: Q = 217
+[native] fair units 15539 -> fair spend 15865 WU (22.4x the real spend); / SHRINCS stateful 1047 WU = 15.15, / 1015 WU = 15.63; / SHRINCS stateless 4803 WU = 3.30
+[native] option C vs SHRINCS 580 B: charge <= 721 units = 4.6% of fair (15539)
+[bundled] fair units 17916 -> fair spend 18242 WU (25.8x the real spend); / SHRINCS stateful 1047 WU = 17.42, / 1015 WU = 17.97; / SHRINCS stateless 4803 WU = 3.80
+[bundled] option C vs SHRINCS 580 B: charge <= 721 units = 4.0% of fair (17916)
+filling Q=174 ECLIPSE verifications: separate spends 30,798 vB = 3.1% of a block; sustained (one tx, 174 in/174 out) 28,938 vB = 2.9%, 4,167,072 vB/day = 0.042 BTC/day at 1 sat/vB (SQIsign Q=500: 82,390 vB, 0.119 BTC/day)
+[native] additive worst case with Q=174: 1.59 + 2.28 = 3.87 s vs 2.35 s -> factor 1.65
+[bundled] additive worst case with Q=174: 1.59 + 1.98 = 3.57 s vs 2.04 s -> factor 1.75

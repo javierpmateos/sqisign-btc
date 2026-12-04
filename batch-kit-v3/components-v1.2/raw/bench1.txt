@@ -1,0 +1,15 @@
+TSC cycles per field-element operation (8-lane cost divided by 8)
+op             scalar lat     scalar thr     8-lane lat     8-lane thr  thr gain
+mul                 44.02          38.52           8.87           8.72     4.42x
+add/sub             14.03           8.46           1.11           1.25     6.79x
+
+TSC cycles per field-element operation (8-lane cost divided by 8)
+op             scalar lat     scalar thr     8-lane lat     8-lane thr  thr gain
+mul                 43.98          39.09           8.85           8.69     4.50x
+add/sub             13.33           8.22           1.10           1.25     6.59x
+
+TSC cycles per field-element operation (8-lane cost divided by 8)
+op             scalar lat     scalar thr     8-lane lat     8-lane thr  thr gain
+mul                 43.86          38.45           9.02           8.80     4.37x
+add/sub             12.96           8.03           1.11           1.25     6.40x
+

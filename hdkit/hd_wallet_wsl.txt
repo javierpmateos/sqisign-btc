@@ -1,0 +1,23 @@
+# WSL2, AMD Ryzen 7 7435HS, 2026-11-28, OP_SQISIGN = 0xd0 (v1.1)
+=== 1. Watch-only wallet: addresses from xpub only (two levels: m/0/i) ===
+  m/0/0: child pk cdec31f55036..  scriptPubKey 5220bb52623098278f7dbf76..
+  m/0/1: child pk 9295e48d6596..  scriptPubKey 5220e1e48ba39b283d90bb0d..
+  m/0/2: child pk 5ab8475b04f6..  scriptPubKey 5220e002a3505e5ab366a59d..
+  m/0/3: child pk f60a6421f112..  scriptPubKey 5220500663026dadc4912a11..
+  m/0/4: child pk ae864fe7d7a9..  scriptPubKey 5220e263c424f147cbe58678..
+  m/0/5: child pk 675cfe71351e..  scriptPubKey 5220b2ae1ecbe7370031c494..
+  m/0/6: child pk 5b16175f7765..  scriptPubKey 52208d0f21e5331543af152c..
+  m/0/7: child pk f6bf76c19070..  scriptPubKey 5220cde76b9f4bedeb931bc9..
+  m/0/8: child pk b338b20d144c..  scriptPubKey 5220342e3a716fd86df1c763..
+  m/0/9: child pk f4959553d05a..  scriptPubKey 5220213f319722f4bd419edb..
+  10 distinct child keys, none equal to the parent: True
+
+=== 2. Cold signer derives the matching secret keys and spends ===
+  signer's child pk == watch-only child pk:        10/10
+  spends accepted by the node (unmodified verify): 10/10
+  signature by the PARENT key rejected:            10/10
+  signature by a SIBLING key rejected:             9/9
+  spend weight (P2MR, one backup sibling):         701 wu / 176 vB  (same as a non-derived key)
+
+RESULT: PASS
+exit=0

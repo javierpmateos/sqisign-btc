@@ -1,0 +1,17 @@
+Rejection cost of sqisign_verify() by failure location (n=300 per case, cases interleaved in random order, times in us)
+  valid signature (accept)         median   7843.440  IQR [  7586.094,   8224.836]  min   6257.019  max  13920.473  accepted 300/300
+  length 199 B                     median      0.210  IQR [     0.160,      0.311]  min      0.090  max      0.822  accepted 0/300
+  length 201 B                     median      0.251  IQR [     0.160,      0.331]  min      0.090  max      0.891  accepted 0/300
+  matrix entry >= 2^198            median      2.445  IQR [     1.794,      2.926]  min      0.471  max      7.615  accepted 0/300
+  pk: A = 2 (singular)             median      2.444  IQR [     1.593,      3.015]  min      0.561  max     83.040  accepted 0/300
+  pk: random A coefficient         median    871.150  IQR [   834.369,    917.240]  min    681.093  max   7859.490  accepted 0/300
+  pk: another user's valid key     median   4063.708  IQR [  3801.268,   4307.640]  min   2925.263  max  13119.818  accepted 0/300
+  E_aux: A = 2 (singular)          median      2.835  IQR [     2.094,      3.346]  min      0.752  max      5.000  accepted 0/300
+  E_aux: random A coefficient      median   4118.665  IQR [  3944.479,   4422.967]  min   3131.811  max  10335.116  accepted 0/300
+  E_aux: from another signature    median   3575.382  IQR [  3401.682,   3815.539]  min   2679.529  max  12953.788  accepted 0/300
+  challenge: 1 bit flipped         median   4004.725  IQR [  3789.956,   4297.269]  min   3010.186  max   7944.856  accepted 0/300
+  garbage passing cheap checks     median   4126.610  IQR [  3933.928,   4343.148]  min   3499.821  max  10063.232  accepted 0/300
+
+Model name:                           AMD Ryzen 7 7435HS
+6.6.87.2-microsoft-standard-WSL2
+(run alone, pinned to CPU 2, no concurrent load)

@@ -1,0 +1,6 @@
+// generated: Montgomery (R = 2^364) constants, radix 2^52
+#include <stdint.h>
+static const uint64_t B8_ONE[7] = {0x5555555555ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x1000ULL};
+static const uint64_t B8_INV4[7] = {0x1555555555ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x1000ULL};
+static const uint64_t B8_R2[7] = {0x1c71c71c71c71ULL, 0x55555571c71c7ULL, 0x5555555555555ULL, 0x5555555555555ULL, 0x5555555555555ULL, 0x5555555555555ULL, 0x2555ULL};
+static const uint64_t B8_TWO[7] = {0xaaaaaaaaaaULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x0ULL, 0x2000ULL};

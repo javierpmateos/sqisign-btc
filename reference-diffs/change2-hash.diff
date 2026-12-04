@@ -1,0 +1,116 @@
+diff --git a/include/sqisign_namespace.h b/include/sqisign_namespace.h
+index 6111e20..765456f 100644
+--- a/include/sqisign_namespace.h
++++ b/include/sqisign_namespace.h
+@@ -111,9 +111,11 @@
+ 
+ // Namespacing symbols exported from common.c:
+ #undef hash_to_challenge
++#undef hash_to_challenge_verify
+ #undef public_key_init
+ 
+ #define hash_to_challenge                               SQISIGN_NAMESPACE(hash_to_challenge)
++#define hash_to_challenge_verify                        SQISIGN_NAMESPACE(hash_to_challenge_verify)
+ #define public_key_init                                 SQISIGN_NAMESPACE(public_key_init)
+ 
+ // Namespacing symbols exported from dim2.c:
+diff --git a/src/verification/ref/include/verification.h b/src/verification/ref/include/verification.h
+index 48f11a6..dace1c4 100644
+--- a/src/verification/ref/include/verification.h
++++ b/src/verification/ref/include/verification.h
+@@ -63,6 +63,12 @@ void hash_to_challenge(scalar_t *scalar,
+                        const unsigned char *message,
+                        size_t length);
+ 
++void hash_to_challenge_verify(scalar_t *scalar,
++                              const public_key_t *pk,
++                              const ec_curve_t *com_curve,
++                              const unsigned char *message,
++                              size_t length);
++
+ /**
+  * @brief Verification
+  *
+diff --git a/src/verification/ref/lvlx/common.c b/src/verification/ref/lvlx/common.c
+index 1705005..234ab9c 100644
+--- a/src/verification/ref/lvlx/common.c
++++ b/src/verification/ref/lvlx/common.c
+@@ -1,3 +1,4 @@
++#include <assert.h>
+ #include <fips202.h>
+ #include <tutil.h>
+ #include <mp.h>
+@@ -12,19 +13,28 @@ public_key_init(public_key_t *pk)
+ }
+ 
+ // compute the challenge as the hash of the message and the commitment curve and public key
+-void
+-hash_to_challenge(scalar_t *scalar,
+-                  const public_key_t *pk,
+-                  const ec_curve_t *com_curve,
+-                  const unsigned char *message,
+-                  size_t length)
++static void
++hash_to_challenge_impl(scalar_t *scalar,
++                       const public_key_t *pk,
++                       const ec_curve_t *com_curve,
++                       const unsigned char *message,
++                       size_t length,
++                       int affine_pk)
+ {
+     // We hash H("SQI" || pk || j(E_com) || message)
+ 
+     // First we encode the public key to bytes and append the Montgomery A-invariant of the commitment curve.
+     // The message is absorbed directly into SHAKE to avoid allocating space and copying it into the buffer.
+     unsigned char buf[PUBLICKEY_BYTES + FP2_ENCODED_BYTES];
+-    public_key_to_bytes(buf, pk);
++    if (affine_pk) {
++        // Verification only: a decoded public key has C = 1, so A is encoded directly (same bytes,
++        // without the inversion of C in proj_to_bytes).
++        assert(fp2_is_one(&pk->curve.C) == 0xFFFFFFFF);
++        fp2_encode(buf, &pk->curve.A);
++        buf[PUBLICKEY_BYTES - 1] = pk->hint_pk;
++    } else {
++        public_key_to_bytes(buf, pk);
++    }
+     fp2_encode(buf + PUBLICKEY_BYTES, &com_curve->A);
+ 
+     memset(*scalar, 0, sizeof(*scalar)); // we are usually not writing the full value
+@@ -44,3 +54,24 @@ hash_to_challenge(scalar_t *scalar,
+         (*scalar)[i] = BSWAP_DIGIT((*scalar)[i]);
+ #endif
+ }
++
++void
++hash_to_challenge(scalar_t *scalar,
++                  const public_key_t *pk,
++                  const ec_curve_t *com_curve,
++                  const unsigned char *message,
++                  size_t length)
++{
++    hash_to_challenge_impl(scalar, pk, com_curve, message, length, 0);
++}
++
++// Same output as hash_to_challenge, for a public key decoded by public_key_from_bytes (C = 1). Verification only.
++void
++hash_to_challenge_verify(scalar_t *scalar,
++                         const public_key_t *pk,
++                         const ec_curve_t *com_curve,
++                         const unsigned char *message,
++                         size_t length)
++{
++    hash_to_challenge_impl(scalar, pk, com_curve, message, length, 1);
++}
+diff --git a/src/verification/ref/lvlx/verify.c b/src/verification/ref/lvlx/verify.c
+index bdd72aa..f8fc5b1 100644
+--- a/src/verification/ref/lvlx/verify.c
++++ b/src/verification/ref/lvlx/verify.c
+@@ -207,7 +207,7 @@ protocols_verify(signature_t *sig, const public_key_t *pk, const unsigned char *
+     scalar_t chk_chall;
+ 
+     // recomputing the challenge vector
+-    hash_to_challenge(&chk_chall, pk, &E_com, m, l);
++    hash_to_challenge_verify(&chk_chall, pk, &E_com, m, l);
+ 
+     // performing the final check
+     for (unsigned i = 0; i < sizeof(sig->chall_coeff) / sizeof(*sig->chall_coeff); i++)

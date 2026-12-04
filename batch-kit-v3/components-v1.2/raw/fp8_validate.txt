@@ -1,0 +1,11 @@
+elements checked: 200000  (sub checked on 133346; skipped 66654 with b >= 4p, outside its contract)
+  mul          errors: 0
+  add          errors: 0
+  sub          errors: 0
+  official     errors: 0
+  cross        errors: 0
+  limb>2^52    errors: 0
+  mul>=2p      errors: 0
+  chained 1000 mults (8 lanes) errors: 0
+  max mul output / p = 1.001118  (must be < 2)
+RESULT: PASS

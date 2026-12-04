@@ -1,0 +1,19 @@
+=== 1. Watch-only wallet: addresses from xpub only (two levels: m/0/i) ===
+  m/0/0: child pk 7fb060261ba4..  scriptPubKey 52200df11380cb61bb5407c2..
+  m/0/1: child pk 209cf2cb4281..  scriptPubKey 5220f338dfdbed6157ea13bc..
+  m/0/2: child pk 686344c5f725..  scriptPubKey 5220203410bdfa478408c2c7..
+  m/0/3: child pk 6f3bc2d0c8e2..  scriptPubKey 52208dcbae99f7b11ac244cc..
+  m/0/4: child pk 43e1f2a26ce4..  scriptPubKey 5220ad24ad840d3594cfa690..
+  m/0/5: child pk f77db26d5836..  scriptPubKey 5220c1ca8d1f058c5996bcd9..
+  m/0/6: child pk 6d845b936fe3..  scriptPubKey 522019c4d326e03125f94602..
+  m/0/7: child pk 0f4e256d03c3..  scriptPubKey 5220671a2cc67c7accf00dfc..
+  8 distinct child keys, none equal to the parent: True
+
+=== 2. Cold signer derives the matching secret keys and spends ===
+  signer's child pk == watch-only child pk:        8/8
+  spends accepted by the node (unmodified verify): 8/8
+  signature by the PARENT key rejected:            8/8
+  signature by a SIBLING key rejected:             7/7
+  spend weight (P2MR, one backup sibling):         701 wu / 176 vB  (same as a non-derived key)
+
+RESULT: PASS

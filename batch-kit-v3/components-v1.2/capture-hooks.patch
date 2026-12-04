@@ -1,0 +1,187 @@
+--- a/src/hd/ref/lvlx/theta_structure.c	2026-11-14 10:19:12.075896879 +0000
++++ b/src/hd/ref/lvlx/theta_structure.c	2026-12-03 02:19:41.811974231 +0000
+@@ -38,9 +38,21 @@
+     A->precomputation = true;
+ }
+ 
++// ---- FIELD-TEST: dump real theta_DBL calls when THETA_DUMP=<file> (research only) ----
++#include <stdio.h>
++#include <stdlib.h>
++static FILE *theta_dump_f = NULL;
++static long theta_dump_left = -1;
+ void
+ theta_DBL(theta_point_t *out, theta_structure_t *A, const theta_point_t *in)
+ {
++    if (theta_dump_left < 0) {
++        const char *fn = getenv("THETA_DUMP"), *n = getenv("THETA_DUMP_N");
++        theta_dump_left = 0;
++        if (fn) { theta_dump_f = fopen(fn, "wb"); theta_dump_left = n ? atol(n) : 4096; }
++    }
++    theta_point_t in_copy;
++    if (theta_dump_left > 0) in_copy = *in;
+     if (!A->precomputation) {
+         theta_precomputation(A);
+     }
+@@ -50,7 +62,16 @@
+     pointwise_product(out, out, &A->inv_sqr_null_point);
+     theta_hadamard(out, out);
+     pointwise_product(out, out, &A->inv_dual_null_point);
++
++    if (theta_dump_left > 0 && theta_dump_f) {
++        fwrite(&A->inv_sqr_null_point, sizeof(theta_point_t), 1, theta_dump_f);
++        fwrite(&A->inv_dual_null_point, sizeof(theta_point_t), 1, theta_dump_f);
++        fwrite(&in_copy, sizeof(theta_point_t), 1, theta_dump_f);
++        fwrite(out, sizeof(theta_point_t), 1, theta_dump_f);
++        if (--theta_dump_left == 0) fclose(theta_dump_f);
++    }
+ }
++// ---- END FIELD-TEST ----
+ 
+ void
+ theta_DBL_iter(theta_point_t *out, theta_structure_t *A, const theta_point_t *in, uint16_t exp)
+--- a/src/hd/ref/lvlx/theta_isogenies.c	2026-11-14 10:19:12.075896879 +0000
++++ b/src/hd/ref/lvlx/theta_isogenies.c	2026-12-03 02:27:45.884717640 +0000
+@@ -3,6 +3,17 @@
+ #include "theta_structure.h"
+ #include "gluing.h"
+ #include "splitting.h"
++// ---- FIELD-TEST: dump real generic-chain states (THETA_CHAIN_DUMP=<file>, verification chains only) ----
++#include <stdio.h>
++#include <stdlib.h>
++#include <x86intrin.h>
++#define CHAIN_SPACE_MAX 12
++static FILE *chain_dump_f(void) {
++    static FILE *f = NULL; static int init = 0;
++    if (!init) { const char *fn = getenv("THETA_CHAIN_DUMP"); init = 1; if (fn) f = fopen(fn, "ab"); }
++    return f;
++}
++// ---- END FIELD-TEST ----
+ 
+ /**
+  * @brief Compute a (2,2) isogeny in dimension 2 in the theta_model
+@@ -107,6 +118,7 @@
+                          uint8_t numP,
+                          int8_t mode)
+ {
++    uint64_t tt0 = __rdtsc();   // FIELD-TEST
+     ec_curve_normalize_A24(&E12->E1);
+     ec_curve_normalize_A24(&E12->E2);
+ 
+@@ -137,6 +149,7 @@
+     theta_gluing_t first_step;
+ 
+     int8_t current = 0;
++    uint64_t tt_norm = __rdtsc();   // FIELD-TEST
+     current = gluing_start_chain(&first_step, thetaQ1, thetaQ2, pts, todo, space, numP, E12, P12, ker, mode);
+ 
+     //-------------- GENERIC STEPS --------------------
+@@ -144,6 +157,7 @@
+     uint32_t ret;
+     bool is_not_step2;
+ 
++    uint64_t tt_glue = __rdtsc();   // FIELD-TEST
+     // set-up the generic theta_structure for the chain
+     // here, we are not in dual but in regular mode (done to avoid zero in DBL formula)
+     theta_invert_point(&step.codomain.inv_dual_null_point, &first_step.codomain);
+@@ -151,6 +165,20 @@
+     theta_invert_point(&step.codomain.inv_sqr_null_point, &step.codomain.inv_sqr_null_point);
+     step.codomain.precomputation = true;
+ 
++    // FIELD-TEST: start-of-generic-steps snapshot
++    FILE *cdf = (mode == -1) ? chain_dump_f() : NULL;
++    if (cdf) {
++        uint16_t hdr[4 + CHAIN_SPACE_MAX] = { n, space, (uint16_t)(int16_t)current, numP };
++        for (int k = 0; k < space && k < CHAIN_SPACE_MAX; k++) hdr[4 + k] = todo[k];
++        theta_point_t zero; memset(&zero, 0, sizeof zero);
++        fwrite(hdr, sizeof hdr, 1, cdf);
++        for (int k = 0; k < CHAIN_SPACE_MAX; k++) fwrite(k < space ? &thetaQ1[k] : &zero, sizeof(theta_point_t), 1, cdf);
++        for (int k = 0; k < CHAIN_SPACE_MAX; k++) fwrite(k < space ? &thetaQ2[k] : &zero, sizeof(theta_point_t), 1, cdf);
++        fwrite(&step.codomain.inv_dual_null_point, sizeof(theta_point_t), 1, cdf);
++        fwrite(&step.codomain.inv_sqr_null_point, sizeof(theta_point_t), 1, cdf);
++    }
++    uint64_t cdf_t0 = __rdtsc();
++
+     // The generic steps
+     for (uint16_t i = 1; current >= 0 && todo[current]; ++i) {
+         assert(current < space);
+@@ -195,10 +223,26 @@
+ 
+     assert(current == -1);
+ 
++    // FIELD-TEST: end-of-generic-steps snapshot + official cycles of the generic steps
++    uint64_t cdf_dt = __rdtsc() - cdf_t0;
++    if (cdf) {
++        fwrite(&step.codomain.inv_dual_null_point, sizeof(theta_point_t), 1, cdf);
++        fwrite(&step.codomain.dbl_data, sizeof(theta_point_t), 1, cdf);
++        fwrite(&cdf_dt, sizeof cdf_dt, 1, cdf);
++        fflush(cdf);
++    }
++
+     //-------------- SPLITTING STEP --------------------
+     theta_point_t dual_null_pt;
+     theta_extract_dual_null_point(&dual_null_pt, &step.codomain);
+-    if (!splitting_to_elliptic_product(E34, P12, &dual_null_pt, pts, numP, mode))
++    int split_ok = splitting_to_elliptic_product(E34, P12, &dual_null_pt, pts, numP, mode);
++    if (mode == -1 && getenv("THETA_CHAIN_T")) {   // FIELD-TEST: phase timings
++        static FILE *tf = NULL; if (!tf) tf = fopen(getenv("THETA_CHAIN_T"), "a");
++        uint64_t tt_end = __rdtsc();
++        fprintf(tf, "%lu %lu %lu %lu\n", tt_norm - tt0, tt_glue - tt_norm, cdf_dt, tt_end - tt_glue - cdf_dt);
++        fflush(tf);
++    }
++    if (!split_ok)
+         return 0;
+ 
+     return 1;
+--- a/src/hd/ref/lvlx/gluing.c	2026-11-14 10:19:12.075778735 +0000
++++ b/src/hd/ref/lvlx/gluing.c	2026-12-03 02:28:39.591880692 +0000
+@@ -604,6 +604,11 @@
+     return 1;
+ }
+ 
++// ---- FIELD-TEST: GLUE_DUMP=<file> dumps ladder inputs/outputs (verification only); GLUE_T=<file> phase cycles ----
++#include <stdio.h>
++#include <stdlib.h>
++#include <x86intrin.h>
++// ---- END FIELD-TEST ----
+ int
+ gluing_start_chain(theta_gluing_t *first_step,
+                    theta_point_t *thetaQ1,
+@@ -642,6 +647,7 @@
+         ec_point_init(&T_22[0].P2);
+     }
+ 
++    uint64_t ft_t0 = __rdtsc();
+     while (todo[current] != 1) {
+         assert(todo[current] >= 2);
+         ++current;
+@@ -659,6 +665,19 @@
+         todo[current] = todo[current - 1] - num_dbls;
+     }
+ 
++    uint64_t ft_t1 = __rdtsc();
++    if (mode == -1 && getenv("GLUE_DUMP")) {
++        static FILE *gf = NULL; if (!gf) gf = fopen(getenv("GLUE_DUMP"), "ab");
++        uint16_t hdr[8] = { (uint16_t)current, 0 };
++        for (int k = 0; k <= current && k < 7; k++) hdr[1 + k] = todo[k];
++        fwrite(hdr, sizeof hdr, 1, gf);
++        fwrite(&E12->E1.A24, sizeof(ec_point_t), 1, gf);
++        fwrite(&E12->E2.A24, sizeof(ec_point_t), 1, gf);
++        theta_couple_point_t *TT[4] = { T_11, T_12, T_21, T_22 };
++        for (int w = 0; w < 4; w++)
++            for (int k = 0; k <= current; k++) fwrite(&TT[w][k], sizeof(theta_couple_point_t), 1, gf);
++        fflush(gf);
++    }
+     // kernel points for the remaining isogeny steps
+     {
+         assert(todo[current] == 1);
+@@ -714,6 +733,10 @@
+         }
+ 
+         --current;
++        if (mode == -1 && getenv("GLUE_T")) {
++            static FILE *tf = NULL; if (!tf) tf = fopen(getenv("GLUE_T"), "a");
++            fprintf(tf, "%lu %lu\n", (unsigned long)(ft_t1 - ft_t0), (unsigned long)(__rdtsc() - ft_t1)); fflush(tf);
++        }
+         return current;
+     }
+ }

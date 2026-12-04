@@ -1,0 +1,7 @@
+Seed reuse across two different messages (CPP counter-reuse / RBF bug model)
+  same E_com:            YES
+  both verify:           1 1
+  challenges differ:     YES (sig bytes [182,198) = chl)
+  E_aux identical:       no (sig bytes [0,82))
+  -> two accepting transcripts with one commitment and two challenges: the Sigma-protocol
+     special-soundness extractor applies (pk secret recoverable). Extraction itself not implemented here.

@@ -1,0 +1,9 @@
+# Same-session verification baselines (2-vCPU Intel Xeon AVX-512 VM, core pinned), 2026-11-14
+## SQIsign Round 3 NIST-I, 1000 verifications of one signature (two runs)
+vloop n=1000 ok=1000 wall=3249.1 ms per=3.249 ms
+vloop n=1000 ok=1000 wall=3178.7 ms per=3.179 ms
+## libsecp256k1 @ 2e1e6c60e970b8c27adfd6e5f0e6d23a91bc70f6, cmake Release default config, ./bench schnorrsig_verify (us: min, avg, max)
+schnorrsig_verify                       ,       29.4       ,       30.3       ,       32.2    
+## coincurve (bundled libsecp256k1), BIP-340 verify incl. Python call overhead
+coincurve us/verify 25.5 ok=3000
+coincurve us/verify 25.5 ok=3000

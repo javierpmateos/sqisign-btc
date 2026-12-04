@@ -1,0 +1,21 @@
+8-lane normalisations/splitting: 8600 values compared with the reference, 0 mismatches
+gluing evaluation: 8000 coordinates compared with the reference, 0 mismatches
+bi-scalar: 400 calls compared with the reference, 0 mismatches; 73 lanes needed the final ec_mul
+valid set: batch accepts 200/200, agrees with official on 200/200
+mixed set (1000 items, shuffled): official accepts 200, batch accepts 200, agreement 1000/1000
+rep 0: official 8.985 Mcyc/sig, batch 1.659 Mcyc/sig, ratio 5.42x
+rep 1: official 8.702 Mcyc/sig, batch 1.663 Mcyc/sig, ratio 5.23x
+rep 2: official 8.735 Mcyc/sig, batch 1.752 Mcyc/sig, ratio 4.99x
+rep 3: official 8.717 Mcyc/sig, batch 1.702 Mcyc/sig, ratio 5.12x
+rep 4: official 8.894 Mcyc/sig, batch 1.670 Mcyc/sig, ratio 5.33x
+rep 5: official 8.881 Mcyc/sig, batch 1.730 Mcyc/sig, ratio 5.13x
+rep 6: official 9.630 Mcyc/sig, batch 1.748 Mcyc/sig, ratio 5.51x
+rep 7: official 8.874 Mcyc/sig, batch 1.886 Mcyc/sig, ratio 4.71x
+rep 8: official 9.546 Mcyc/sig, batch 1.742 Mcyc/sig, ratio 5.48x
+rep 9: official 8.740 Mcyc/sig, batch 1.734 Mcyc/sig, ratio 5.04x
+rep 10: official 8.825 Mcyc/sig, batch 1.723 Mcyc/sig, ratio 5.12x
+rep 11: official 8.805 Mcyc/sig, batch 1.663 Mcyc/sig, ratio 5.30x
+rep 12: official 8.699 Mcyc/sig, batch 1.677 Mcyc/sig, ratio 5.19x
+rep 13: official 8.726 Mcyc/sig, batch 1.714 Mcyc/sig, ratio 5.09x
+rep 14: official 8.725 Mcyc/sig, batch 1.713 Mcyc/sig, ratio 5.09x
+best: official 8.699, batch 1.659 Mcyc/sig -> 5.24x

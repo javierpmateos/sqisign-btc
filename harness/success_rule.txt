@@ -1,0 +1,25 @@
+== single leaves: (cost, verifications required, invalid by)
+  <pk> OP_SQISIGN                               v1.4.1 (1, 1, None)       v1.4.2 (1, 1, None)
+  <pk> OP_SQISIGN OP_SUCCESS209                 v1.4.1 (1, 0, None)       v1.4.2 (0, 0, None)
+  OP_SUCCESS209 OP_SQISIGN (2 bytes)            v1.4.1 (1, 0, None)       v1.4.2 (0, 0, None)
+  OP_SUCCESS209 OP_SQISIGN OP_SQISIGN           v1.4.1 (None, None, '(a)') v1.4.2 (0, 0, None)
+  OP_SUCCESS209 + truncated push + OP_SQISIGN   v1.4.1 (0, 0, None)       v1.4.2 (0, 0, None)
+  <pk> OP_SQISIGN + truncated push              v1.4.1 (None, None, '(i)') v1.4.2 (None, None, '(i)')
+  OP_0 OP_IF OP_SQISIGN OP_ENDIF OP_1           v1.4.1 (1, 1, None)       v1.4.2 (1, 1, None)
+  <208-byte push> OP_DROP OP_1                  v1.4.1 (0, 0, None)       v1.4.2 (0, 0, None)
+== blocks (Q = 500): 500 real spends + 1 extra leaf
+  499 + 1 [<pk> OP_SQISIGN OP_SUCCESS209] v141: units 500 -> A
+  499 + 1 [<pk> OP_SQISIGN OP_SUCCESS209] v142: units 499 -> A
+  500 + 1 [<pk> OP_SQISIGN OP_SUCCESS209] v141: units 501 -> R
+  500 + 1 [<pk> OP_SQISIGN OP_SUCCESS209] v142: units 500 -> A
+  499 + 1 [OP_SUCCESS209 OP_SQISIGN (2 bytes)] v141: units 500 -> A
+  499 + 1 [OP_SUCCESS209 OP_SQISIGN (2 bytes)] v142: units 499 -> A
+  500 + 1 [OP_SUCCESS209 OP_SQISIGN (2 bytes)] v141: units 501 -> R
+  500 + 1 [OP_SUCCESS209 OP_SQISIGN (2 bytes)] v142: units 500 -> A
+== weights
+  real depth-1 spend, 1-in/1-out:            (701, 176)
+  2-byte OP_SUCCESS leaf, 1-in/1-out:        (416, 104)
+  5-byte unexecuted-branch leaf, 1-in/1-out: (419, 105)
+  500 real spends, 1 tx 500-in/1-out:        (243722, 60931)
+  500 2-byte OP_SUCCESS leaves, 500-in/1-out: (101222, 25306)
+  500 5-byte leaves, 500-in/1-out:           (102722, 25681)

@@ -1,0 +1,6 @@
+normalize A24            median 0.000 Mcyc  0.0% of 8.57 Mcyc
+gluing_start_chain       median 1.212 Mcyc  14.1% of 8.57 Mcyc
+generic steps            median 4.618 Mcyc  53.9% of 8.57 Mcyc
+struct setup+splitting   median 0.025 Mcyc  0.3% of 8.57 Mcyc
+gluing ladders median 1.071 Mcyc; rest of gluing 0.124 Mcyc
+generic steps (dump run) median 4.636 IQR [4.616, 4.675] Mcyc

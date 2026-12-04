@@ -1,0 +1,10 @@
+# same session as rejw_wsl_r2.txt, immediately after; 2026-11-28T10:36Z
+coincurve 21.0.0, Python 3.13.12
+BIP-340 verify cost by failure location (n=5000 per case, random order, times in us, incl. Python overhead)
+  valid signature (accept)         median    52.61  IQR [   51.68,    62.46]  min    48.98  max    427.36  accepted 5000/5000
+  length 63 B                      median     2.00  IQR [    1.07,     2.71]  min     0.67  max    225.88  accepted 0/5000
+  R (bytes 0-31): 1 bit flipped    median    53.79  IQR [   53.02,    63.75]  min    50.56  max    511.23  accepted 0/5000
+  s (bytes 32-63): 1 bit flipped   median    53.01  IQR [   52.02,    63.41]  min    49.25  max   1422.57  accepted 0/5000
+  another user's valid key         median    53.78  IQR [   53.03,    64.21]  min    50.36  max   2996.64  accepted 0/5000
+  wrong message                    median    53.77  IQR [   53.01,    63.76]  min    49.85  max   1538.59  accepted 0/5000
+  empty Python call                median     0.51  IQR [    0.40,     0.72]  min     0.24  max     29.88  accepted 0/5000

@@ -1,0 +1,18 @@
+Public child-key derivation on SQIsign Round 3 (n=200 tweaks, one parent)
+  public derivation succeeded (pk only):                 200/200
+  secret derivation succeeded (sk + tweak):              200/200
+  both routes give the SAME 83-byte child pk:            200/200
+  public derivation deterministic:                       200/200
+  child pk != parent pk / != previous child:             200/200  200/200
+  child signature verifies under publicly derived pk:    200/200   (unmodified verifier)
+  same signature rejected under parent / under sibling:  200/200  200/200
+public derive (pk only)    median    0.706 ms  IQR [  0.696,   0.725]  min   0.686  max   1.058  (n=200)
+secret derive (sk)         median    8.645 ms  IQR [  8.111,   9.579]  min   7.495  max  17.685  (n=200)
+sign with child sk         median   25.923 ms  IQR [ 24.071,  27.787]  min  22.184  max  48.032  (n=200)
+verify under child pk      median    3.171 ms  IQR [  3.139,   3.252]  min   3.111  max   4.945  (n=200)
+  depth 1: routes agree and signature verifies: yes
+  depth 2: routes agree and signature verifies: yes
+  depth 3: routes agree and signature verifies: yes
+  depth 4: routes agree and signature verifies: yes
+  depth 5: routes agree and signature verifies: yes
+RESULT: PASS

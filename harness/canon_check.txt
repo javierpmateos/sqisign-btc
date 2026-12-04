@@ -1,0 +1,9 @@
+canon_valid          30
+idempotent           30
+variants_valid       480
+variants_total       480
+collapse             30
+honest_canonical     3
+nbr_canon_valid      0
+nbr_total            23602
+(N=30; neighbour verification run on first 3 sigs only)

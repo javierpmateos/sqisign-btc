@@ -1,0 +1,1 @@
+2-core wall for 2000 verifs: 3.33 s -> 1.666 ms/verify effective

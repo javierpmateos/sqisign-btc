@@ -1,0 +1,10 @@
+coincurve 21.0.0, Python 3.12.3
+BIP-340 verify cost by failure location (n=5000 per case, random order, times in us, incl. Python overhead)
+  valid signature (accept)         median    74.46  IQR [   70.28,    79.11]  min    50.70  max   3174.82  accepted 5000/5000
+  length 63 B                      median     4.71  IQR [    3.95,     5.42]  min     0.91  max    196.62  accepted 0/5000
+  R (bytes 0-31): 1 bit flipped    median    75.19  IQR [   71.06,    79.80]  min    51.42  max   4364.28  accepted 0/5000
+  s (bytes 32-63): 1 bit flipped   median    74.89  IQR [   70.63,    79.44]  min    50.49  max   8598.64  accepted 0/5000
+  another user's valid key         median    75.17  IQR [   71.15,    80.02]  min    51.26  max   4419.45  accepted 0/5000
+  wrong message                    median    75.14  IQR [   70.94,    79.72]  min    51.89  max   1478.88  accepted 0/5000
+  empty Python call                median     1.17  IQR [    0.98,     1.36]  min     0.31  max     34.51  accepted 0/5000
+(same machine and CPU as reject.txt: AMD Ryzen 7 7435HS, WSL2, pinned CPU 2)

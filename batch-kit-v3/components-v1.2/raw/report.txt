@@ -1,0 +1,150 @@
+gf/sat64/lvlx/fp_generic.c:152 [sqisign_p324_3_broadwell_fp_cswap]  for (int i = 0; i < N; i++) {
+    b0: same=3801600 distinct=4150248; b1: same=633600 distinct=691708
+gf/sat64/lvlx/fp_generic.c:31 [limbs_iszero]  for (int i = 0; i < N; i++)
+    b0: same=32006400 distinct=32239632; b1: same=5334400 distinct=5373272
+gf/sat64/lvlx/fp_generic.c:32 [limbs_iszero]  r |= v[i] ^ (xorwith ? xorwith[i] : 0);
+    b0: same=16003200 distinct=16119816; b1: same=16003200 distinct=16119816
+mp/ref/lvlx/mp.c:168 [sqisign_gen_ibz_cswap]  for (int i = 0; i < IBZ_NLIMBS; i++) {
+    b0: same=1296000 distinct=1250610; b1: same=43200 distinct=41687
+mp/ref/lvlx/mp.c:1646 [sqisign_gen_ibz_cmp]  if (a_limb > b_limb)
+    b0: same=781000 distinct=755790; b1: same=111000 distinct=117203
+mp/ref/lvlx/mp.c:1648 [sqisign_gen_ibz_cmp]  if (a_limb < b_limb)
+    b0: same=663800 distinct=642555; b1: same=117200 distinct=113235
+mp/ref/lvlx/mp.c:1644 [sqisign_gen_ibz_cmp]  digit_t a_limb = i < la ? a->limbs[i] : a_hi;
+    b0: same=889200 distinct=869108; b1: same=2800 distinct=3885
+mp/ref/lvlx/mp.c:1645 [sqisign_gen_ibz_cmp]  digit_t b_limb = i < lb ? b->limbs[i] : b_hi;
+    b0: same=887400 distinct=868380; b1: same=4600 distinct=4613
+mp/ref/lvlx/mp.c:1643 [sqisign_gen_ibz_cmp]  for (int i = int_max(la, lb) - 1; i >= 0; --i) {
+    b0: same=892000 distinct=872993; b1: same=400 distinct=496
+mp/ref/lvlx/mp.c:424 [sqisign_gen_ibz_sub]  digit_t a_limb = i < la ? a->limbs[i] : a_hi;
+    b0: same=452000 distinct=435114; b1: same=1800 distinct=2128
+mp/ref/lvlx/mp.c:425 [sqisign_gen_ibz_sub]  digit_t b_limb = i < lb ? b->limbs[i] : b_hi;
+    b0: same=452200 distinct=435490; b1: same=1600 distinct=1752
+mp/ref/lvlx/mp.c:423 [sqisign_gen_ibz_sub]  for (int i = 0; i < NUM_LIMBS(n); i++) {
+    b0: same=453800 distinct=437242; b1: same=91800 distinct=90349
+ec/ref/lvlx/ec.c:346 [xMUL]  for (int i = kbits - 1; i >= 0; i--) {
+    b0: same=2400 distinct=16854; b1: same=1200 distinct=1273
+mp/ref/lvlx/mp.c:1706 [sqisign_gen_ibz_is_odd]  assert(x->bitlen > 0);
+    b1: same=104000 distinct=113856
+mp/ref/lvlx/mp.c:69 [mp_shiftr]  for (unsigned int i = 0; i < nwords - 1; i++) {
+    b0: same=162000 distinct=169462; b1: same=40800 distinct=44419
+mp/ref/lvlx/mp.c:1034 [multiple_mp_shiftl]  const digit_t hi = (src - 1 >= 0) ? x[src - 1] : 0;
+    b0: same=449800 distinct=442629; b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:1035 [multiple_mp_shiftl]  x[i] = (bit_shift == 0) ? lo : ((lo << bit_shift) | (hi >> (RADIX - bit_shift)));
+    b0: same=564600 distinct=558596
+mp/ref/lvlx/mp.c:1033 [multiple_mp_shiftl]  const digit_t lo = (src >= 0) ? x[src] : 0;
+    b0: same=564000 distinct=557996
+mp/ref/lvlx/mp.c:1031 [multiple_mp_shiftl]  for (int i = (int)nwords - 1; i >= 0; i--) {
+    b0: same=564600 distinct=558596; b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:148 [sqisign_gen_ibz_copy]  assert(source->bitlen > 0);
+    b1: same=268800 distinct=274753
+mp/ref/lvlx/mp.c:1008 [sqisign_gen_ibz_div_2exp]  quotient->bitlen = iexp < a->bitlen ? a->bitlen - iexp : 1;
+    b0: same=40800 distinct=44419
+mp/ref/lvlx/mp.c:1004 [sqisign_gen_ibz_div_2exp]  assert(exp <= IBZ_NLIMBS * NUM_BITS_LIMB);
+    b1: same=40800 distinct=44419
+mp/ref/lvlx/mp.c:1001 [sqisign_gen_ibz_div_2exp]  if (!exp)
+    b0: same=40800 distinct=44419
+mp/ref/lvlx/mp.c:997 [sqisign_gen_ibz_div_2exp]  assert(a->bitlen > 0);
+    b1: same=40800 distinct=44419
+mp/ref/lvlx/mp.c:80 [multiple_mp_shiftr]  while (t > NUM_BITS_LIMB - 1) {
+    b1: same=40800 distinct=44419
+ec/ref/lvlx/ec.c:714 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ibz_cmp(&s1, &t0) < 0) {
+    b0: same=73000 distinct=70548; b1: same=40800 distinct=44419
+ec/ref/lvlx/ec.c:252 [sqisign_p324_3_broadwell_ec_xDBL_A24]  if (!A24_normalized)
+    b1: same=895400 distinct=899019
+mp/ref/lvlx/mp.c:1692 [sqisign_gen_ibz_is_positive]  assert(n > 0 && n <= IBZ_NLIMBS);
+    b1: same=184400 distinct=181498
+mp/ref/lvlx/mp.c:1690 [sqisign_gen_ibz_is_positive]  assert(x->bitlen > 0);
+    b1: same=184400 distinct=181498
+ec/ref/lvlx/ec.c:708 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ibz_cmp(&s1, &s0) < 0) {
+    b0: same=43200 distinct=41687; b1: same=70600 distinct=73280
+ec/ref/lvlx/ec.c:721 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  } else if (ibz_is_odd(&s1) == ibz_is_odd(&s0)) {
+    b0: same=18800 distinct=19801; b1: same=22000 distinct=24618
+ec/ref/lvlx/ec.c:719 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ec_has_zero_coordinate(&x0)) // non valid formulas
+    b0: same=73000 distinct=70548
+mp/ref/lvlx/mp.c:1641 [sqisign_gen_ibz_cmp]  assert(a_hi == b_hi);
+    b1: same=228600 distinct=230934
+mp/ref/lvlx/mp.c:1639 [sqisign_gen_ibz_cmp]  if (a_hi && !b_hi)
+    b0: same=228600 distinct=230934
+mp/ref/lvlx/mp.c:1637 [sqisign_gen_ibz_cmp]  if (!a_hi && b_hi)
+    b0: same=228600 distinct=230934
+mp/ref/lvlx/mp.c:1629 [sqisign_gen_ibz_cmp]  assert(b->bitlen > 0);
+    b1: same=228600 distinct=230934
+mp/ref/lvlx/mp.c:1628 [sqisign_gen_ibz_cmp]  assert(a->bitlen > 0);
+    b1: same=228600 distinct=230934
+ec/ref/lvlx/ec.c:738 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ec_has_zero_coordinate(&xdiff) | ec_has_zero_coordinate(&x0)) // non valid formulas
+    b0: same=8000 distinct=9951
+ec/ref/lvlx/ec.c:728 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  } else if (!ibz_is_odd(&s1)) {
+    b0: same=14000 distinct=14667; b1: same=8000 distinct=9951
+mp/ref/lvlx/mp.c:165 [sqisign_gen_ibz_cswap]  assert(b->bitlen > 0);
+    b0: same=43200 distinct=41687
+mp/ref/lvlx/mp.c:164 [sqisign_gen_ibz_cswap]  assert(a->bitlen > 0);
+    b1: same=43200 distinct=41687
+mp/ref/lvlx/mp.c:157 [sqisign_gen_ibz_swap]  assert(b->bitlen > 0);
+    b1: same=43200 distinct=41687
+mp/ref/lvlx/mp.c:156 [sqisign_gen_ibz_swap]  assert(a->bitlen > 0);
+    b1: same=43200 distinct=41687
+mp/ref/lvlx/mp.c:410 [sqisign_gen_ibz_sub]  assert(b->bitlen > 0);
+    b1: same=91800 distinct=90349
+mp/ref/lvlx/mp.c:409 [sqisign_gen_ibz_sub]  assert(a->bitlen > 0);
+    b1: same=91800 distinct=90349
+gf/sat64/lvlx/fp_generic.c:131 [sqisign_p324_3_broadwell_fp_mul_small]  for (int i = 0; i < N; i++) {
+    b0: same=4800 distinct=3624; b1: same=800 distinct=604
+gf/sat64/lvlx/fp_generic.c:75 [partial_reduce]  for (int i = 0; i < N; i++) {
+    b0: same=4800 distinct=3624; b1: same=800 distinct=604
+gf/sat64/lvlx/fp_generic.c:47 [partial_reduce]  for (int i = 0; i < N; i++)
+    b0: same=4800 distinct=3624; b1: same=800 distinct=604
+mp/ref/lvlx/mp.c:1669 [sqisign_gen_ibz_is_zero]  if (x->limbs[i])
+    b0: same=2400 distinct=2395; b1: same=114400 distinct=115567
+mp/ref/lvlx/mp.c:1667 [sqisign_gen_ibz_is_zero]  assert(x->bitlen > 0);
+    b1: same=114800 distinct=115967
+mp/ref/lvlx/mp.c:1110 [sqisign_gen_ibz_mul_2exp]  assert(bitlen_out >= product->bitlen);
+    b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:1103 [sqisign_gen_ibz_mul_2exp]  assert(exp <= IBZ_NLIMBS * NUM_BITS_LIMB);
+    b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:1100 [sqisign_gen_ibz_mul_2exp]  if (!exp)
+    b0: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:1096 [sqisign_gen_ibz_mul_2exp]  assert(a->bitlen > 0);
+    b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:201 [sqisign_gen_ibz_set_bound]  for (int i = n0; i < n1; i++) {
+    b0: same=2600 distinct=3550; b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:194 [sqisign_gen_ibz_set_bound]  if (bitlen > a->bitlen) {
+    b0: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:192 [sqisign_gen_ibz_set_bound]  if (bitlen == a->bitlen)
+    b0: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:189 [sqisign_gen_ibz_set_bound]  assert(bitlen >= 0 && bitlen <= IBZ_NLIMBS * NUM_BITS_LIMB);
+    b1: same=114200 distinct=115367
+mp/ref/lvlx/mp.c:188 [sqisign_gen_ibz_set_bound]  assert(a->bitlen > 0);
+    b1: same=114200 distinct=115367
+ec/ref/lvlx/ec.c:707 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  while (!ibz_is_zero(&s0)) {
+    b0: same=113800 distinct=114967
+mp/ref/lvlx/mp.c:1668 [sqisign_gen_ibz_is_zero]  for (int i = 0; i < NUM_LIMBS(x->bitlen); ++i)
+    b0: same=116800 distinct=117962
+ec/ref/lvlx/ec.c:726 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ec_has_zero_coordinate(&x0) | ec_has_zero_coordinate(&x1)) // non valid formulas
+    b0: same=18800 distinct=19801
+gf/sat64/lvlx/fp_generic.c:56 [partial_reduce]  for (int i = 1; i < N; i++) {
+    b0: same=4000 distinct=3020; b1: same=800 distinct=604
+gf/sat64/lvlx/fp_generic.c:48 [partial_reduce]  out[i] = (i < ti) ? w[i] : 0;
+    b0: same=4000 distinct=3020; b1: same=800 distinct=604
+ec/ref/lvlx/ec.c:732 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (ec_has_zero_coordinate(&xdiff) | ec_has_zero_coordinate(&x1)) // non valid formulas
+    b0: same=14000 distinct=14667
+mp/ref/lvlx/mp.c:1681 [sqisign_gen_ibz_is_one]  if (x->limbs[i])
+    b0: same=2000 distinct=1625
+mp/ref/lvlx/mp.c:1680 [sqisign_gen_ibz_is_one]  for (int i = 1; i < NUM_LIMBS(x->bitlen); ++i)
+    b0: same=2000 distinct=1625; b1: same=400 distinct=327
+ec/ref/lvlx/basis.c:373 [sqisign_p324_3_broadwell_ec_curve_to_basis_2f_from_hint]  if (!hint_A) {
+    b0: same=400 distinct=302; b1: same=200 distinct=298
+mp/ref/lvlx/mp.c:1678 [sqisign_gen_ibz_is_one]  if (x->limbs[0] != 1)
+    b0: same=400 distinct=327; b1: same=0 distinct=73
+ec/ref/lvlx/ec.c:748 [sqisign_p324_3_broadwell_ec_biscalar_mul_verif]  if (!ibz_is_one(&s1)) {
+    b0: same=0 distinct=73; b1: same=400 distinct=327
+ec/ref/lvlx/ec.c:619 [sqisign_p324_3_broadwell_ec_mul]  if (kbits > 50) {
+    b0: same=0 distinct=73
+ec/ref/lvlx/ec.c:337 [xMUL]  assert(fp2_is_one(&A24.z));
+    b1: same=1200 distinct=1273
+ec/ref/lvlx/ec.c:328 [xMUL]  if (!curve->is_A24_computed_and_normalized) {
+    b1: same=1200 distinct=1273
+ec/ref/lvlx/ec.c:82 [sqisign_p324_3_broadwell_ec_curve_normalize_A24]  assert(fp2_is_one(&E->A24.z));
+    b1: same=4600 distinct=4673
+ec/ref/lvlx/ec.c:73 [sqisign_p324_3_broadwell_ec_curve_normalize_A24]  if (!E->is_A24_computed_and_normalized) {
+    b1: same=4600 distinct=4673

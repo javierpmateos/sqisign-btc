@@ -1,0 +1,93 @@
+verify-profile.patch -- written 2026-11-06 for the SQIsign-BTC field tests (the patch referenced in the
+work plan was not in the kit, so this one was written from scratch). Apply AFTER fieldtest-hooks.patch.
+It only adds rdtsc timestamps at the 6 stage boundaries of protocols_verify() and records the stage at
+which a rejection returns; every check and return value is unchanged. KATs stay byte-identical.
+
+diff --git a/src/verification/ref/lvlx/verify.c b/src/verification/ref/lvlx/verify.c
+index 9194766..beeeb6b 100644
+--- a/src/verification/ref/lvlx/verify.c
++++ b/src/verification/ref/lvlx/verify.c
+@@ -165,21 +165,39 @@ compute_commitment_curve_verify(ec_curve_t *E_com,
+     return codomain_splits;
+ }
+ 
++// ---- FIELD-TEST VERIFY PROFILE (sqisign-btc; timestamps only, verification logic unchanged) ----
++// t[0] at entry; t[k] when stage k ends (k = 1..6); last = last stage entered; on rejection, t[last] is the time of
++// the failing return. Stages: 1 matrix range/normalization, 2 pk + E_aux curve checks, 3 challenge isogeny,
++// 4 canonical bases + matrix application, 5 2D isogeny chain, 6 hash + challenge comparison.
++#include <x86intrin.h>
++#include <stdint.h>
++uint64_t sqisign_fieldtest_vprof_t[7];
++int sqisign_fieldtest_vprof_last = 0;
++#define VPROF_END(k) (sqisign_fieldtest_vprof_t[(k)] = __rdtsc())
++#define VPROF_FAIL(k) do { sqisign_fieldtest_vprof_last = (k); VPROF_END(k); return 0; } while (0)
++// ---- END PROFILE ----
++
+ // SQIsign verification
+ int
+ protocols_verify(signature_t *sig, const public_key_t *pk, const unsigned char *m, size_t l)
+ {
++    sqisign_fieldtest_vprof_last = 1;
++    sqisign_fieldtest_vprof_t[0] = __rdtsc();
+     if (!check_canonical_basis_change_matrix(sig))
+-        return 0;
++        VPROF_FAIL(1);
++    VPROF_END(1);
++    sqisign_fieldtest_vprof_last = 2;
+ 
+     // check the public curve is valid
+     if (!ec_curve_verify_A(&pk->curve.A))
+-        return 0;
++        VPROF_FAIL(2);
+ 
+     // Set auxiliary curve from the A-coefficient within the signature
+     ec_curve_t E_aux;
+     if (!ec_curve_init_from_A(&E_aux, &sig->E_aux_A))
+-        return 0; // invalid curve
++        VPROF_FAIL(2); // invalid curve
++    VPROF_END(2);
++    sqisign_fieldtest_vprof_last = 3;
+ 
+     // checking that we are given A-coefficients and no precomputation
+     assert(fp2_is_one(&pk->curve.C) == 0xFFFFFFFF && !pk->curve.is_A24_computed_and_normalized);
+@@ -187,22 +205,28 @@ protocols_verify(signature_t *sig, const public_key_t *pk, const unsigned char *
+     // computation of the challenge
+     ec_curve_t E_chall;
+     if (!compute_challenge_verify(&E_chall, sig, &pk->curve, pk->hint_pk)) {
+-        return 0;
++        VPROF_FAIL(3);
+     }
++    VPROF_END(3);
++    sqisign_fieldtest_vprof_last = 4;
+ 
+     // Computation of the canonical bases for the challenge and aux curve
+     ec_basis_t B_chall_can, B_aux_can;
+ 
+     if (!challenge_and_aux_basis_verify(&B_chall_can, &B_aux_can, &E_chall, &E_aux, sig)) {
+-        return 0;
++        VPROF_FAIL(4);
+     }
++    VPROF_END(4);
++    sqisign_fieldtest_vprof_last = 5;
+ 
+     // We can recover the commitment curve with a 2D isogeny
+     // The supplied signature did not compute an isogeny between eliptic products and so definitely is an invalid
+     // signature.
+     ec_curve_t E_com;
+     if (!compute_commitment_curve_verify(&E_com, &B_chall_can, &B_aux_can, &E_chall, &E_aux))
+-        return 0;
++        VPROF_FAIL(5);
++    VPROF_END(5);
++    sqisign_fieldtest_vprof_last = 6;
+ 
+     scalar_t chk_chall;
+ 
+@@ -212,6 +236,7 @@ protocols_verify(signature_t *sig, const public_key_t *pk, const unsigned char *
+     // performing the final check
+     for (unsigned i = 0; i < sizeof(sig->chall_coeff) / sizeof(*sig->chall_coeff); i++)
+         if (sig->chall_coeff[i] != chk_chall[i])
+-            return 0;
++            VPROF_FAIL(6);
++    VPROF_END(6);
+     return 1;
+ }

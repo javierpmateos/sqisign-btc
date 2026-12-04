@@ -1,0 +1,1 @@
+per signature (TSC cyc): theta_DBL 626, eval(dual) 291, compute+checks+precomp 1198

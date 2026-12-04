@@ -1,0 +1,4 @@
+variants32: n=30 fresh signatures; class = 16 variants of Canon(sig) and 16 of its S->-S image
+distinct strings per signature: 32.0 (total 960); verified 960/960
+original signature contained in its enumerated class: 30/30
+alternative valid encodings per signature (excluding the original): min 31, max 31

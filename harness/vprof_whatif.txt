@@ -1,0 +1,7 @@
+Hypothetical reductions of a valid SQIsign verification (Amdahl, from vprof.txt; NOT measured)
+inputs: 2D chain share 68.1% (median of per-run shares; ratio of medians 68.1%), bases+matrix share 14.0% (ratio of medians 15.0%)
+2D chain 2x faster            -> total time reduced by 34.0%  (remaining 66.0%)
+2D chain 3x faster            -> total time reduced by 45.4%  (remaining 54.6%)
+bases + matrix eliminated      -> total time reduced by 14.0%  (upper bound; ratio of medians 15.0%)
+2D chain speed-up needed to halve the total: 3.76x  (chain alone; impossible if share <= 50%)
+2D chain removed entirely      -> total time reduced by 68.1%  (limit)

@@ -1,0 +1,2 @@
+glue median 0.247 range 0.246-0.249 | chain median 1.361 range 1.351-1.397
+speedups: glue 4.34, chain 3.41, 2D total 3.33, verify 1.92

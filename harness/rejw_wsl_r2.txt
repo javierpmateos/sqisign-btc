@@ -1,0 +1,12 @@
+# WSL2, AMD Ryzen 7 7435HS, 2026-11-28T10:35Z, run 2 (B10 repetition), alone, CPU 2
+Worst-case rejection (rejw): n=300 per case, 4 cases interleaved in random order in one process, times in us
+  valid signature (accept)           median   6264.910  IQR [  6029.955,   6583.007]  accepted 300/300  median/valid-median 1.000  per-iteration ratio median 1.000 IQR [1.000, 1.000]
+  valid sig, message 1 bit flipped   median   6198.703  IQR [  6009.932,   6557.922]  accepted 0/300  median/valid-median 0.989  per-iteration ratio median 0.998 IQR [0.957, 1.031]
+  valid sig, another user's key      median   3265.598  IQR [  3114.503,   3484.942]  accepted 0/300  median/valid-median 0.521  per-iteration ratio median 0.525 IQR [0.484, 0.546]
+  valid sig, challenge byte altered  median   3267.342  IQR [  3126.033,   3505.969]  accepted 0/300  median/valid-median 0.522  per-iteration ratio median 0.526 IQR [0.474, 0.549]
+Last stage entered (verify-profile.patch; 6 = final hash comparison; for 'valid' it is the accepting stage)
+  valid signature (accept)            stage 6: 300/300
+  valid sig, message 1 bit flipped    stage 6: 300/300
+  valid sig, another user's key       stage 5: 300/300
+  valid sig, challenge byte altered   stage 5: 300/300
+exit=0

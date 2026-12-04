@@ -1,0 +1,122 @@
+diff --git a/src/hd/ref/lvlx/gluing.c b/src/hd/ref/lvlx/gluing.c
+index 6c3f04d..bbed4d4 100644
+--- a/src/hd/ref/lvlx/gluing.c
++++ b/src/hd/ref/lvlx/gluing.c
+@@ -717,3 +717,71 @@ gluing_start_chain(theta_gluing_t *first_step,
+         return current;
+     }
+ }
++
++// ---- BATCH: gluing_start_chain split in two, so the doubling ladders can run outside (8 lanes) ----
++// Part 1: normalise the four kernel points and set T_w[0] = (K_w, 0), exactly as gluing_start_chain does.
++void
++gluing_batch_prepare(theta_couple_point_t T0[4], const theta_kernel_couple_points_t *ker)
++{
++    ec_point_t ker_pts[4];
++    ec_copy_point(&ker_pts[0], &ker->T1.P1);
++    ec_copy_point(&ker_pts[1], &ker->T1.P2);
++    ec_copy_point(&ker_pts[2], &ker->T2.P1);
++    ec_copy_point(&ker_pts[3], &ker->T2.P2);
++    batch_ec_normalise_points(ker_pts, 4);
++    for (int w = 0; w < 4; w++) {
++        ec_copy_point(&T0[w].P1, &ker_pts[w]);
++        ec_point_init(&T0[w].P2);
++    }
++}
++// Part 2: given T_w[0..current] (ladders done), the rest of gluing_start_chain with numP = 0.
++int
++gluing_batch_finish(theta_gluing_t *first_step, theta_point_t *thetaQ1, theta_point_t *thetaQ2, uint16_t *todo,
++                    int current, const theta_couple_curve_t *E12, theta_couple_point_t *T_11,
++                    theta_couple_point_t *T_12, theta_couple_point_t *T_21, theta_couple_point_t *T_22, int8_t mode)
++{
++    theta_couple_point_t K1_8, K2_8;
++    ec_copy_point(&K1_8.P1, &T_11[current].P1);
++    ec_copy_point(&K1_8.P2, &T_12[current].P1);
++    ec_copy_point(&K2_8.P1, &T_21[current].P1);
++    ec_copy_point(&K2_8.P2, &T_22[current].P1);
++    if (!gluing_compute(first_step, E12, &K1_8, &K2_8, 0, (mode == -1)))
++        return -2;
++    ec_bary_coordinates_t add_comp1, add_comp2;
++    ec_points_to_bary_coordinates(&add_comp1, &K1_8.P1, &T_11[0].P1, &T_11[current].P2);
++    ec_points_to_bary_coordinates(&add_comp2, &K1_8.P2, &T_12[0].P1, &T_12[current].P2);
++    gluing_eval_point_bary(&thetaQ1[0], &add_comp1, &add_comp2, first_step, &first_step->inv_imageK1_8, 1);
++    ec_points_to_bary_coordinates(&add_comp1, &K2_8.P1, &T_21[0].P1, &T_21[current].P2);
++    ec_points_to_bary_coordinates(&add_comp2, &K2_8.P2, &T_22[0].P1, &T_22[current].P2);
++    gluing_eval_point_bary(&thetaQ2[0], &add_comp1, &add_comp2, first_step, &first_step->inv_imageK2_8, 1);
++    --todo[0];
++    theta_point_t inv_phiK1, inv_phiK2;
++    theta_invert_point(&inv_phiK1, &thetaQ1[0]);
++    theta_invert_point(&inv_phiK2, &thetaQ2[0]);
++    theta_hadamard(&thetaQ1[0], &thetaQ1[0]);
++    theta_hadamard(&thetaQ2[0], &thetaQ2[0]);
++    for (int j = 1; j < current; ++j) {
++        ec_points_to_bary_coordinates(&add_comp1, &T_11[j].P1, &T_11[0].P1, &T_11[j].P2);
++        ec_points_to_bary_coordinates(&add_comp2, &T_12[j].P1, &T_12[0].P1, &T_12[j].P2);
++        gluing_eval_point_bary(&thetaQ1[j], &add_comp1, &add_comp2, first_step, &inv_phiK1, 0);
++        ec_points_to_bary_coordinates(&add_comp1, &T_21[j].P1, &T_21[0].P1, &T_21[j].P2);
++        ec_points_to_bary_coordinates(&add_comp2, &T_22[j].P1, &T_22[0].P1, &T_22[j].P2);
++        gluing_eval_point_bary(&thetaQ2[j], &add_comp1, &add_comp2, first_step, &inv_phiK2, 0);
++        --todo[j];
++    }
++    return current - 1;
++}
++
++// BATCH: only the gluing isogeny computation (rest done outside in 8 lanes)
++int
++gluing_batch_compute(theta_gluing_t *first_step, const theta_couple_curve_t *E12, theta_couple_point_t *T_11,
++                     theta_couple_point_t *T_12, theta_couple_point_t *T_21, theta_couple_point_t *T_22, int current,
++                     int8_t mode)
++{
++    theta_couple_point_t K1_8, K2_8;
++    ec_copy_point(&K1_8.P1, &T_11[current].P1);
++    ec_copy_point(&K1_8.P2, &T_12[current].P1);
++    ec_copy_point(&K2_8.P1, &T_21[current].P1);
++    ec_copy_point(&K2_8.P2, &T_22[current].P1);
++    return gluing_compute(first_step, E12, &K1_8, &K2_8, 0, (mode == -1));
++}
+diff --git a/src/hd/ref/lvlx/theta_isogenies.c b/src/hd/ref/lvlx/theta_isogenies.c
+index ee9c095..6a81f1c 100644
+--- a/src/hd/ref/lvlx/theta_isogenies.c
++++ b/src/hd/ref/lvlx/theta_isogenies.c
+@@ -249,3 +249,20 @@ theta_chain_compute_and_eval_verify(uint16_t n,
+ {
+     return theta_chain_compute_impl(n, E12, ker, E34, P12, numP, -1);
+ }
++
++// ---- BATCH: pieces of theta_chain_compute_impl around the generic steps (which run outside, 8 lanes) ----
++void
++theta_batch_generic_setup(theta_structure_t *codomain, const theta_gluing_t *first_step)
++{
++    theta_invert_point(&codomain->inv_dual_null_point, &first_step->codomain);
++    to_squared_theta(&codomain->inv_sqr_null_point, &first_step->codomain);
++    theta_invert_point(&codomain->inv_sqr_null_point, &codomain->inv_sqr_null_point);
++    codomain->precomputation = true;
++}
++int
++theta_batch_split(theta_couple_curve_t *E34, theta_structure_t *codomain)
++{
++    theta_point_t dual_null_pt;
++    theta_extract_dual_null_point(&dual_null_pt, codomain);
++    return splitting_to_elliptic_product(E34, NULL, &dual_null_pt, NULL, 0, -1);
++}
+diff --git a/src/verification/ref/lvlx/verify.c b/src/verification/ref/lvlx/verify.c
+index 9194766..0e64bf1 100644
+--- a/src/verification/ref/lvlx/verify.c
++++ b/src/verification/ref/lvlx/verify.c
+@@ -215,3 +215,16 @@ protocols_verify(signature_t *sig, const public_key_t *pk, const unsigned char *
+             return 0;
+     return 1;
+ }
++
++// ---- BATCH: the cheap checks at the start of protocols_verify, exported for the batch driver ----
++int
++verify_batch_precheck(const signature_t *sig, const public_key_t *pk, ec_curve_t *E_aux)
++{
++    if (!check_canonical_basis_change_matrix(sig))
++        return 0;
++    if (!ec_curve_verify_A(&pk->curve.A))
++        return 0;
++    if (!ec_curve_init_from_A(E_aux, &sig->E_aux_A))
++        return 0;
++    return 1;
++}
