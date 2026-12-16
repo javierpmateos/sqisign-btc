@@ -21,8 +21,11 @@ Round-3 SQIsign as specified, because the scheme is not strongly unforgeable (Se
 
 ## Contributions to the reference implementation
 
-The two verifier changes in `reference-diffs/` were reported to the SQIsign team on December 4, 2026 and
-submitted upstream as [SQISign/the-sqisign#32](https://github.com/SQISign/the-sqisign/pull/32) (3-point
-ladder over `CHALLENGE_BITS` only) and [#33](https://github.com/SQISign/the-sqisign/pull/33) (no inversion
-of C = 1 when hashing in verification), tracked by the team in
-[issue #34](https://github.com/SQISign/the-sqisign/issues/34).
+The two verifier changes in `reference-diffs/` were reported to the SQIsign team on December 4, 2026,
+submitted upstream and tracked by the team in [issue #34](https://github.com/SQISign/the-sqisign/issues/34):
+
+- [#32](https://github.com/SQISign/the-sqisign/pull/32), 3-point ladder over `CHALLENGE_BITS` only
+  (about 4.5% of a level-1 verification): **merged** on December 16, 2026
+  (commit [4392da5](https://github.com/SQISign/the-sqisign/commit/4392da594bbd099b6ecd7b2fa8431c2ba498c4cc)).
+- [#33](https://github.com/SQISign/the-sqisign/pull/33), no inversion of C = 1 when hashing in verification
+  (about 0.2%): open, under review.
