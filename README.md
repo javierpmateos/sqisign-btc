@@ -29,3 +29,8 @@ submitted upstream and tracked by the team in [issue #34](https://github.com/SQI
   (commit [4392da5](https://github.com/SQISign/the-sqisign/commit/4392da594bbd099b6ecd7b2fa8431c2ba498c4cc)).
 - [#33](https://github.com/SQISign/the-sqisign/pull/33), no inversion of C = 1 when hashing in verification
   (about 0.2%): open, under review.
+- [#41](https://github.com/SQISign/the-sqisign/pull/41), fuzzing harness `apps/fuzz_verify.c`: signal oracle
+  failures with `abort()`; the null store it used is removed by clang, so the oracle never fired in clang and
+  afl-clang-lto builds: open, under review.
+- [Issue #42](https://github.com/SQISign/the-sqisign/issues/42): the harness oracle conflicts with the alternative
+  signature encodings documented in Section 7; two options proposed to the team.
